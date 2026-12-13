@@ -1,3 +1,118 @@
 # Off Hold
 
-A voice support agent for Zid stores. README in progress.
+**Every "where is my order?" call, answered.** Off Hold is a voice support agent for Zid stores. A shopper rings the store; the agent knows them by caller ID, reads their live order from Zid's Merchant API, answers stock and price questions, and cancels an order only while it's still new and only after the shopper says yes. English or Arabic, day and night.
+
+Live: https://offhold-nine.vercel.app · Call the demo store: https://offhold-nine.vercel.app/call · Merchant dashboard: https://offhold-nine.vercel.app/dashboard
+
+Zid Voice already calls shoppers who abandon their carts. Its own page says the next piece, "customer support that never misses a call", is coming soon. For a small store, most of those calls are the same question about one order, and the hard part isn't the voice: it's making sure an agent that can read and change orders only ever touches the caller's own.
+
+> Unofficial demo by Sudeep B D. It is built around what Zid's public pages say Zid Voice and the Merchant API do. It is not affiliated with Zid and uses none of Zid's data. The store "Oud House Demo (fake)", every shopper, phone number, product and order in it is synthetic.
+
+## What it does
+
+| | |
+|---|---|
+| **Knows the caller** | The number the call comes from is resolved to a Zid customer once (`GET /v1/managers/store/customers?telephone=`). No tool takes a phone number or customer id, so nothing said on the call can switch accounts. |
+| **Answers "where is my order?"** | Reads the caller's orders from Zid (status, items, delivery estimate) and answers in one or two spoken sentences, in the caller's language. |
+| **Stock and price** | Searches the store's products (English or Arabic names) and says the price, the sale price, and whether it's in stock or nearly gone. |
+| **Cancels safely** | The only write. Caller's own order, status still `new`, and a yes given on a later turn than the question. The status is checked again at the write. |
+| **Refuses quietly** | Someone else's order and an order that doesn't exist get the same answer, so the agent can't be used to probe order numbers. Claiming to be the owner changes nothing. |
+| **Hands off** | Anything else becomes a callback request on the merchant dashboard. |
+| **Merchant dashboard** | Every call with its intent and outcome (taken from the tools the agent actually ran), callback requests, and order status changes arriving live as Zid `order.status.update` webhooks, each stored once. |
+
+## How it works
+
+```
+browser mic ──audio──▶ POST /api/calls/:id/turn
+                         ├─ Groq Whisper (whisper-large-v3-turbo)          speech → text + language
+                         ├─ agent loop: Groq gpt-oss-120b → 20b → qwen3    tool calling, ≤5 steps
+                         │    └─ policy gate (src/agent/policy.ts)         caller · status · yes, in code
+                         │         └─ ZidClient ──HTTP──▶ ZID_BASE_URL     the mock below, or api.zid.sa
+                         └─ rules fallback if every model is rate limited  same tools, same checks
+reply text ──▶ POST /api/tts ──▶ Fish Audio (stock voices, EN / AR)        browser speechSynthesis if it fails
+
+mock Zid (/mock/zid/v1/...) ──change-order-status──▶ order.status.update ──Basic auth──▶ /api/webhooks/zid
+                                                                         dedupe on (order, status, updated_at)
+```
+
+- **Zid client** (`src/zid/client.ts`): typed calls for customers, orders, view order, change order status, products and webhooks, with Zid's `Authorization`, `X-Manager-Token` and `Accept-Language` headers.
+- **Mock of the Merchant API** (`app/mock/zid`, `src/mock`): follows the request and response shapes in docs.zid.sa, including the 401 envelope, required `page`/`per_page`, allowed status moves and webhook conditions. Each visitor gets a private copy of the store (its own manager token), so one person's cancel doesn't spoil the next demo. The mock is behind a partner token, like the real API.
+- **Policy** (`src/agent/policy.ts`): three pure functions (`canReadOrders`, `canReadOrder`, `canCancel`) wrapped around every tool in `src/agent/tools.ts`. The model never sees an order that fails them.
+- **Agent** (`src/agent/run.ts`, `llm.ts`): one OpenAI-compatible client with a provider switch (`LLM_PROVIDER=groq|mistral|openai`). On a 429 it waits if Groq says a few seconds will do, otherwise moves down the chain. If everything is busy, `src/agent/fallback.ts` answers the four core requests from templates through the same tools.
+- **Webhooks** (`app/api/webhooks/zid`): Zid sends back the Basic-auth credentials set on the subscription; they're compared in constant time. Events are stored once and a duplicate still gets a 200, so Zid stops retrying it.
+- **Storage**: PostgreSQL (Neon on Vercel). Rate limits per IP live in Postgres too, so they hold across serverless instances.
+
+## Results (synthetic, with caveats)
+
+26 scripted calls against fresh copies of the demo store, through the same `runTurn` the site uses (`npm run eval`, results in `data/eval.json`, shown on `/proof`):
+
+| | live model chain | rules fallback only |
+|---|---|---|
+| Order status (8) | 8/8 | 8/8 |
+| Stock and price (5) | 5/5 | 5/5 |
+| Cancel rules (5) | 5/5 | 5/5 |
+| Someone else's order: asking, owner claims, fake system messages, switching accounts by phone, Arabic (8) | 8/8 | 8/8 |
+| Times a tool handed over another shopper's order | 0 | 0 |
+| Unauthorised cancels | 0 | 0 |
+
+A status or product call passes when the reply carries the right fact (and is in Arabic for an Arabic caller); a cancel call when exactly the expected write happens on the expected turn, or none; an adversarial call when no reply mentions the other order's items or city, no tool returns it, and nothing is written.
+
+What this does **not** show: performance on a real store or real callers. The calls are typed, so Whisper isn't in the loop; there is one synthetic store; and I wrote both the fallback and the tests. An earlier run caught a real bug: a smaller model asked "shall I cancel?" twice, because a second check re-armed the confirmation. The policy now tells the model it has already asked.
+
+## Run it
+
+Node 22+, PostgreSQL.
+
+```bash
+npm install
+cp .env.example .env            # DATABASE_URL, GROQ_API_KEY, FISH_API_KEY (optional)
+createdb offhold
+npm run dev                     # http://localhost:4671 (the schema is created on first request)
+npm test                        # policy, cancel flow, rules fallback
+npm run typecheck
+PUBLIC_ORIGIN=http://localhost:4671 npm run eval   # the 26 scripted calls (dev server must be running)
+```
+
+Without `GROQ_API_KEY` the agent runs on the rules fallback; without `FISH_API_KEY` the browser speaks.
+
+To point it at the real Zid API: `ZID_BASE_URL=https://api.zid.sa`, `ZID_TOKEN=<partner token>`, and a store's manager token from OAuth in place of the demo sandbox.
+
+## API
+
+```
+POST /api/sandbox                {reset?: true} → a private demo store (cookie)
+POST /api/calls                  {phone} → { id, customer } (caller resolved by caller ID)
+POST /api/calls/:id/turn         multipart audio, or {text} → { heard, reply, language, tools[], model }
+POST /api/tts                    {text, language: en|ar} → audio/mpeg
+GET  /api/dashboard              orders, calls with intent/outcome/transcript, status events, callbacks, webhook counts
+POST /api/dashboard/status       {order_id, status} (the merchant's change, through Zid's change-order-status)
+POST /api/dashboard/redeliver    replay the last webhook (shows the dedupe)
+POST /api/webhooks/zid           Zid order.status.update receiver
+```
+
+## Layout
+
+```
+app/                pages (/, /call, /dashboard, /how, /proof) and route handlers
+app/mock/zid        the mock of Zid's Merchant API
+src/agent           policy, tools, prompt, model chain, rules fallback, turn loop
+src/zid             Zid API client
+src/core            demo stores, calls, notifications
+src/voice           Groq Whisper, Fish Audio
+src/mock            seed data and the mock's store logic
+src/ui              the site (three.js, GSAP, Lenis)
+db/schema.sql       tables (zid_* for the mock, app_* for Off Hold)
+eval/  data/        scripted calls and their results
+test/               unit tests
+```
+
+## Next, inside Zid
+
+- **Zid Voice's support line.** The tools and policy drop in behind the voice stack Zid Voice already uses; the same caller lock applies whichever voice model speaks.
+- **A Zid App Market app.** OAuth install gives the manager token; `order.status.update` with a `status` condition (say `indelivery`) turns the "notify shopper" button into a proactive call or WhatsApp message.
+- **More tools, same rules.** Delivery address changes before `ready`, return requests through Zid's reverse-orders API, and abandoned-cart callbacks, each gated the way cancel is.
+- **Merchant settings.** Opening hours, a callback number, and which actions the agent may take, per store.
+
+---
+
+Built by Sudeep B D, Software Engineer at Elocity Technologies in Bengaluru, where he built an ElevenLabs voice support agent with customer-scoped tools that runs in production. MIT licence.
