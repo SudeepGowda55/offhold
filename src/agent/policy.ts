@@ -33,7 +33,10 @@ export function canCancel(caller: Caller, order: ZidOrder | null, pending: Pendi
   if (!owns.allow) return owns;
   if (order!.order_status.code !== "new")
     return { allow: false, outcome: "blocked:not_new", say: `Order ${order!.id} is already "${order!.order_status.name}", so it can no longer be cancelled on a call. Offer a callback from the store team.` };
-  if (!confirmed || !pending || pending.orderId !== order!.id || pending.turn >= turn)
+  const askedBefore = pending?.orderId === order!.id && pending.turn < turn;
+  if (askedBefore && !confirmed)
+    return { allow: false, outcome: "needs_confirmation", say: `The caller was already asked to confirm cancelling order ${order!.id}. If their last reply was a yes, call cancel_order again now with confirmed=true; don't ask again.` };
+  if (!confirmed || !askedBefore)
     return { allow: false, outcome: "needs_confirmation", say: `Read the order back and ask the caller to say yes to cancel order ${order!.id}. Call cancel_order again with confirmed=true only after they clearly agree.` };
   return { allow: true };
 }

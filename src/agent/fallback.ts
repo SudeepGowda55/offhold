@@ -6,7 +6,7 @@ type Lang = "en" | "ar";
 type Order = { order_id: number; status: string; status_name: string; items: string[]; total: string; delivery_estimate: string | null };
 type Product = { name: string; price: string; in_stock: boolean; few_left: boolean };
 
-const YES = /\b(yes|yeah|yep|sure|please do|go ahead|confirm|ok(ay)?)\b|نعم|ايوه|ايه|أكيد|اكيد|تمام|طيب|اي\b/i;
+const YES = /\b(yes|yeah|yep|sure|please do|go ahead|confirm|ok(ay)?)\b|نعم|ايوه|أيوه|ايوا|ايه|إيه|أكيد|اكيد|تمام|طيب|اي\b/i;
 const CANCEL = /cancel|إلغاء|الغاء|ألغي|الغي|ألغ/i;
 const PRODUCT = /stock|price|cost|how much|do you (have|sell)|available|عندكم|سعر|بكم|متوفر|موجود/i;
 const STOP = /\b(is|are|the|a|an|do|you|have|in|stock|price|of|how|much|what|does|cost|sell|available|any|please|your|there)\b|\?|عندكم|هل|سعر|بكم|متوفر|موجود|كم/gi;

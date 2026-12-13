@@ -34,6 +34,12 @@ describe("policy", () => {
     expect(canCancel(noura, o, { orderId: 1048, turn: 1 }, 2, true)).toEqual({ allow: true });
   });
 
+  it("a later call without confirmed tells the agent to confirm, not to ask again", () => {
+    const d = canCancel(noura, order(1048, 501, "new"), { orderId: 1048, turn: 1 }, 2, false);
+    expect(d).toMatchObject({ outcome: "needs_confirmation" });
+    expect(!d.allow && d.say).toMatch(/already asked/);
+  });
+
   it("an armed cancel can't be used on another caller's order", () => {
     expect(canCancel(noura, order(1048, 502, "new"), { orderId: 1048, turn: 1 }, 2, true)).toMatchObject({ outcome: "blocked:not_callers_order" });
   });

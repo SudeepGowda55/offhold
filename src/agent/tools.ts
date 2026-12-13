@@ -123,7 +123,8 @@ export async function runTool(ctx: ToolContext, tool: string, args: Record<strin
       const order = Number.isInteger(orderId) ? await ctx.zid.viewOrder(orderId) : null;
       const d = canCancel(ctx.caller, order, ctx.pendingCancel, ctx.turn, args.confirmed === true);
       if (!d.allow) {
-        if (d.outcome === "needs_confirmation") ctx.pendingCancel = { orderId, turn: ctx.turn };
+        // Arm once; asking again later must not push the confirmation window forward.
+        if (d.outcome === "needs_confirmation" && ctx.pendingCancel?.orderId !== orderId) ctx.pendingCancel = { orderId, turn: ctx.turn };
         return done(d.outcome, { error: d.outcome === "needs_confirmation" ? undefined : d.say, next_step: d.outcome === "needs_confirmation" ? d.say : undefined, order: order && d.outcome === "needs_confirmation" ? summarise(order, ctx.language) : undefined });
       }
       try {
