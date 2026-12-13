@@ -5,9 +5,9 @@
   "description": "A voice support agent for Zid stores: answers \"where is my order?\" from the Zid Merchant API, locked to the verified caller.",
   "license": "MIT",
   "scripts": {
-    "dev": "next dev -p 4620",
+    "dev": "next dev -p 4671",
     "build": "next build",
-    "start": "next start -p 4620",
+    "start": "next start -p 4671",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "eval": "tsx eval/run.ts"
