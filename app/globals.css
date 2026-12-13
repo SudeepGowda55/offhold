@@ -326,3 +326,25 @@ input.field:focus { outline: 2px solid var(--rose); outline-offset: 1px; }
 .rules li.on::before { background: var(--lime); border-color: var(--lime); }
 .rules li.armed { opacity: 1; }
 .rules li.armed::before { background: var(--st-preparing); border-color: var(--st-preparing); }
+
+/* ---------- dashboard ---------- */
+.dash-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+@media (max-width: 860px) { .dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stat { background: var(--ink); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; }
+.stat b { font-family: var(--display); font-size: 2rem; line-height: 1; color: var(--lime); }
+.stat span { font-size: 0.68rem; opacity: 0.75; margin-top: 6px; }
+.dash-note { background: var(--paper); color: var(--ink); padding: 8px 12px; border-radius: 6px; display: inline-block; margin: 0 0 14px; }
+.dash-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 960px) { .dash-grid { grid-template-columns: 1fr; } }
+.calls, .events { max-height: 480px; overflow-y: auto; }
+.call-row { border-bottom: 1px solid var(--line-ink); }
+.call-sum { width: 100%; background: none; border: 0; text-align: left; display: grid; grid-template-columns: 70px 1fr auto auto; gap: 10px; align-items: center; padding: 11px 2px; cursor: pointer; }
+@media (max-width: 560px) { .call-sum { grid-template-columns: 1fr 1fr; } }
+.call-detail { padding: 4px 4px 14px; font-size: 0.88rem; }
+.call-detail p { margin: 4px 0; }
+.call-detail p .mono { opacity: 0.55; font-size: 0.66rem; display: inline-block; width: 48px; }
+.call-detail .tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.handoff { margin: 6px 0; font-size: 0.9rem; }
+.event { padding: 12px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+.event p { margin: 6px 0 8px; opacity: 0.85; font-size: 0.9rem; }
+.panel.ink .chip { border-color: rgba(255, 255, 255, 0.25); }
