@@ -34,7 +34,10 @@ export async function chat(messages: ChatMessage[], tools: readonly unknown[]): 
   if (!targets.length) throw new LlmUnavailable("No model key is configured.");
   let lastError = "";
   for (const t of targets) {
-    const body: Record<string, unknown> = { model: t.model, messages, tools, tool_choice: "auto", temperature: 0.2, max_tokens: 500 };
+    const body: Record<string, unknown> = { model: t.model, messages, tools, tool_choice: "auto" };
+    // OpenAI's current models take max_completion_tokens and only the default temperature.
+    if (t.provider === "openai") body.max_completion_tokens = 800;
+    else Object.assign(body, { temperature: 0.2, max_tokens: 500 });
     if (t.model.startsWith("openai/gpt-oss")) body.reasoning_effort = "low";
     // Groq's per-minute token window refills continuously: a short wait beats a weaker model.
     for (let attempt = 0; attempt < 2; attempt++) {
