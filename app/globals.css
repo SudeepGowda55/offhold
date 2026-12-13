@@ -276,3 +276,53 @@ input.field, select.field {
   width: 100%; font: inherit; padding: 12px 14px; border-radius: 8px; border: 1.5px solid var(--line-ink); background: var(--paper-2); color: var(--ink);
 }
 input.field:focus { outline: 2px solid var(--rose); outline-offset: 1px; }
+
+/* ---------- call page ---------- */
+.call-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 960px) { .call-grid { grid-template-columns: 1fr; } }
+.call-panel { min-height: 560px; display: flex; flex-direction: column; }
+.dialer h2 { font-size: 1.8rem; }
+.pick-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+@media (max-width: 560px) { .pick-list { grid-template-columns: 1fr; } }
+.pick { text-align: left; background: var(--paper-2); border: 1.5px solid var(--line-ink); border-radius: 10px; padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; transition: border-color 0.2s, background 0.2s, transform 0.2s var(--ease); }
+.pick:hover { transform: translateY(-2px); }
+.pick.on { border-color: var(--rose); background: #ffe3eb; box-shadow: inset 4px 0 0 var(--rose); }
+.pick b { font-weight: 500; }
+.call-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--line-ink); }
+.call-head strong { font-family: var(--display); font-size: 1.4rem; }
+.transcript { flex: 1; overflow-y: auto; max-height: 52vh; min-height: 280px; padding: 16px 2px; display: flex; flex-direction: column; gap: 12px; }
+.line { max-width: 86%; }
+.line p { margin: 2px 0 0; padding: 11px 14px; border-radius: 12px; }
+.line .who { font-size: 0.66rem; opacity: 0.6; }
+.line.caller { align-self: flex-end; text-align: right; }
+.line.caller p { background: var(--ink); color: var(--paper); border-bottom-right-radius: 3px; }
+.line.agent p { background: #ffe3eb; border-bottom-left-radius: 3px; }
+.line.system { align-self: center; max-width: 100%; }
+.line.system p { background: transparent; font-family: var(--mono); font-size: 0.74rem; opacity: 0.7; padding: 4px; }
+.line .tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.line .meta { font-size: 0.64rem; margin-top: 4px; }
+.dots::after { content: "…"; animation: blink 1s steps(2) infinite; }
+.talk-row { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: 8px 16px; align-items: center; padding-top: 14px; border-top: 1px solid var(--line-ink); }
+.talk { position: relative; grid-row: span 2; width: 74px; height: 74px; border-radius: 50%; border: 0; background: var(--rose); color: var(--paper); cursor: pointer; display: grid; place-items: center; transition: background 0.2s, transform 0.2s var(--ease); }
+.talk svg { width: 30px; height: 30px; position: relative; }
+.talk:hover { transform: scale(1.04); }
+.talk.listening { background: var(--ink); color: var(--lime); }
+.talk.thinking { opacity: 0.6; }
+.talk.speaking { background: var(--lime); color: var(--ink); }
+.talk-ring { position: absolute; inset: -6px; border-radius: 50%; border: 3px solid var(--lime); transform: scale(calc(1 + var(--lvl, 0) * 0.35)); opacity: calc(0.2 + var(--lvl, 0)); transition: transform 0.08s linear; }
+.talk.speaking .talk-ring { animation: speakRing 0.9s ease-in-out infinite alternate; border-color: var(--rose); }
+@keyframes speakRing { from { transform: scale(1); opacity: 0.5; } to { transform: scale(1.18); opacity: 1; } }
+.talk-state { font-size: 0.78rem; }
+.typed { display: flex; gap: 8px; }
+.typed .field { padding: 9px 12px; }
+.suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.suggest .small-btn { font-family: var(--body); font-size: 0.8rem; }
+.error { margin: 12px 0 0; color: var(--rose); font-weight: 500; }
+.call-side { display: grid; gap: 18px; }
+.rules { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.rules li { position: relative; padding-left: 26px; opacity: 0.75; }
+.rules li::before { content: ""; position: absolute; left: 0; top: 0.35em; width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid rgba(255, 255, 255, 0.5); }
+.rules li.on { opacity: 1; }
+.rules li.on::before { background: var(--lime); border-color: var(--lime); }
+.rules li.armed { opacity: 1; }
+.rules li.armed::before { background: var(--st-preparing); border-color: var(--st-preparing); }
