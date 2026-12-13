@@ -14,7 +14,9 @@ const STOP = /\b(is|are|the|a|an|do|you|have|in|stock|price|of|how|much|what|doe
 const say = (lang: Lang, en: string, ar: string) => (lang === "ar" ? ar : en);
 
 function statusLine(o: Order, lang: Lang): string {
-  const eta = o.delivery_estimate ? say(lang, `, expected ${o.delivery_estimate.toLowerCase()}`, `، والموعد المتوقع: ${o.delivery_estimate}`) : "";
+  // The store writes delivery estimates in one language; only say it if it matches the caller's.
+  const etaFits = o.delivery_estimate && (lang === "ar") === /[\u0600-\u06FF]/.test(o.delivery_estimate);
+  const eta = etaFits ? say(lang, `, expected ${o.delivery_estimate!.toLowerCase()}`, `، والموعد المتوقع: ${o.delivery_estimate}`) : "";
   const en: Record<string, string> = {
     new: `Order ${o.order_id} is received and will be prepared soon${eta}.`,
     preparing: `Order ${o.order_id} is being prepared${eta}.`,
