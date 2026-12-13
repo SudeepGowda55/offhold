@@ -11,6 +11,15 @@ const HISTORY_TURNS = 8;
 
 export const isArabic = (text: string) => /[\u0600-\u06FF]/.test(text);
 
+const toLatinDigits = (s: string) => s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+
+// Every number the agent says (order ids, prices, dates, times) must come from a tool result,
+// the caller's words or the conversation so far. A reply that invents one is thrown away.
+export function ungroundedNumbers(reply: string, sources: string): string[] {
+  const known = toLatinDigits(sources);
+  return (toLatinDigits(reply).match(/\d+(?:[.,]\d+)?/g) ?? []).filter((n) => !known.includes(n) && !known.includes(n.replace(/[.,]\d+$/, "")));
+}
+
 export type TurnInput = {
   callId: string;
   turn: number;
@@ -45,7 +54,15 @@ export async function runTurn(input: TurnInput): Promise<TurnResult> {
     }
     model = res.model;
     messages.push(res.message);
-    if (!res.message.tool_calls) return { reply: (res.message.content ?? "").trim(), tools, pendingCancel: ctx.pendingCancel, model };
+    if (!res.message.tool_calls) {
+      const reply = (res.message.content ?? "").trim();
+      const sources = [input.utterance, ...input.history.map((h) => h.content), ...tools.map((t) => JSON.stringify(t.result))].join("\n");
+      if (ungroundedNumbers(reply, sources).length) {
+        const fb = await fallbackTurn(ctx, input.utterance, tools);
+        return { reply: fb.reply, tools: [...tools, ...fb.tools], pendingCancel: ctx.pendingCancel, model: `rules fallback (${model} reply not grounded)` };
+      }
+      return { reply, tools, pendingCancel: ctx.pendingCancel, model };
+    }
     for (const call of res.message.tool_calls) {
       let args: Record<string, unknown> = {};
       try {

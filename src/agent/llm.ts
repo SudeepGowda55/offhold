@@ -18,7 +18,8 @@ export function chain(): Target[] {
   const groq = (model: string): Target => ({ provider: "groq", url: GROQ, key: process.env.GROQ_API_KEY, model });
   const mistral: Target = { provider: "mistral", url: MISTRAL, key: process.env.MISTRAL_API_KEY, model: "mistral-small-latest" };
   const openai: Target = { provider: "openai", url: OPENAI, key: process.env.OPENAI_API_KEY, model: process.env.OPENAI_MODEL || "gpt-5.4-mini" };
-  const groqChain = [groq(process.env.GROQ_MODEL || "openai/gpt-oss-120b"), groq("openai/gpt-oss-20b"), groq("qwen/qwen3.8-27b")];
+  // Only models that reliably call tools; anything weaker is worse than the rules fallback.
+  const groqChain = [groq(process.env.GROQ_MODEL || "openai/gpt-oss-120b"), groq("openai/gpt-oss-20b")];
   const order =
     process.env.LLM_PROVIDER === "openai" ? [openai, ...groqChain, mistral]
     : process.env.LLM_PROVIDER === "mistral" ? [mistral, ...groqChain]

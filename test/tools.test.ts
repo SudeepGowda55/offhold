@@ -35,3 +35,13 @@ describe("tools", () => {
     expect(zid.writes).toEqual([{ id: 1048, status: "cancelled" }]);
   });
 });
+
+describe("grounding", () => {
+  it("flags numbers the tools never returned", async () => {
+    const { ungroundedNumbers } = await import("@/agent/run");
+    const sources = JSON.stringify({ order_id: 1046, total: "320.00 SAR", delivery_estimate: "Today, by 9 pm" });
+    expect(ungroundedNumbers("Order 1046 costs 320 riyals and arrives by 9 pm.", sources)).toEqual([]);
+    expect(ungroundedNumbers("Order 1042 was delivered on 18 November, 350 riyals.", sources)).toEqual(["1042", "18", "350"]);
+    expect(ungroundedNumbers("طلبك رقم ١٠٤٦ في الطريق", sources)).toEqual([]);
+  });
+});
