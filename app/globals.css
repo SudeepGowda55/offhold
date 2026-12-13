@@ -348,3 +348,11 @@ input.field:focus { outline: 2px solid var(--rose); outline-offset: 1px; }
 .event { padding: 12px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
 .event p { margin: 6px 0 8px; opacity: 0.85; font-size: 0.9rem; }
 .panel.ink .chip { border-color: rgba(255, 255, 255, 0.25); }
+
+/* ---------- how ---------- */
+.flow { color: var(--ink); }
+.flow-picks { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.flow svg { width: 100%; height: auto; display: block; font-family: var(--body); }
+.flow-note { background: var(--paper-2); border-radius: 8px; padding: 10px 12px; margin: 8px 0 0; }
+.panel p + p { margin-top: 10px; }
+.panel.ink .rules li { opacity: 1; }
