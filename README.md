@@ -1,6 +1,6 @@
 # Off Hold
 
-**Every "where is my order?" call, answered.** Off Hold is a voice support agent for Zid stores. A shopper rings the store; the agent knows them by caller ID, reads their live order from Zid's Merchant API, answers stock and price questions, and cancels an order only while it's still new and only after the shopper says yes. English or Arabic, day and night.
+**Every "where is my order?" call, answered.** Off Hold is a voice support agent for Zid stores. A shopper rings the store; the agent knows them by caller ID, reads their order through Zid's Merchant API, answers stock and price questions from a real Zid store's live catalogue, and cancels an order only while it's still new and only after the shopper says yes. English or Arabic, day and night.
 
 Live: https://offhold.sudeepgowda.tech · Call the demo store: https://offhold.sudeepgowda.tech/call · Merchant dashboard: https://offhold.sudeepgowda.tech/dashboard · Walkthrough on YouTube: https://youtu.be/cIuCGZP8PtU · Launch clip: https://youtu.be/1Vv9v5dx6aA
 
