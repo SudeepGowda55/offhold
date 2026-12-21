@@ -2,9 +2,11 @@
 
 **Every "where is my order?" call, answered.** Off Hold is a voice support agent for Zid stores. A shopper rings the store; the agent knows them by caller ID, reads their live order from Zid's Merchant API, answers stock and price questions, and cancels an order only while it's still new and only after the shopper says yes. English or Arabic, day and night.
 
-Live: https://offhold.sudeepgowda.tech · Call the demo store: https://offhold.sudeepgowda.tech/call · Merchant dashboard: https://offhold.sudeepgowda.tech/dashboard
+Live: https://offhold.sudeepgowda.tech · Call the demo store: https://offhold.sudeepgowda.tech/call · Merchant dashboard: https://offhold.sudeepgowda.tech/dashboard · Walkthrough on YouTube: https://youtu.be/cIuCGZP8PtU · Launch clip: https://youtu.be/1Vv9v5dx6aA
 
 Zid Voice already calls shoppers who abandon their carts. Its own page says the next piece, "customer support that never misses a call", is coming soon. For a small store, most of those calls are the same question about one order, and the hard part isn't the voice: it's making sure an agent that can read and change orders only ever touches the caller's own.
+
+https://github.com/user-attachments/assets/1384bb6f-fe00-4579-96fc-d181d61b4c0a
 
 > Unofficial demo by Sudeep B D. It is built around what Zid's public pages say Zid Voice and the Merchant API do. It is not affiliated with Zid and uses none of Zid's customer data. **Products, prices and stock are read live from a real Zid development store** (store 3318732, https://w8tofo.zid.store) set up for this demo. Orders, shoppers and phone numbers are synthetic and run on a mock that follows Zid's documented API, because Zid gives order and customer access only to verified partner apps.
 
