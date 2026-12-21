@@ -1,6 +1,7 @@
 // A small typed client for the parts of Zid's Merchant API that Off Hold uses.
 // It talks HTTP to ZID_BASE_URL (api.zid.sa in production, the bundled mock otherwise).
 import { publicOrigin } from "@/lib/origin";
+import { liveStoreId, searchLive } from "./storefront";
 
 export type ZidOrderStatus = "new" | "preparing" | "ready" | "indelivery" | "delivered" | "cancelled";
 
@@ -98,7 +99,9 @@ export class ZidClient {
     return (await this.request<{ order: ZidOrder }>("POST", `/v1/managers/store/orders/${id}/change-order-status`, undefined, { order_status, comment })).order;
   }
 
+  // With ZID_STORE_ID set, products come live from that real Zid store.
   async searchProducts(search: string): Promise<ZidProduct[]> {
+    if (liveStoreId()) return searchLive(search);
     return (await this.request<{ results: ZidProduct[] }>("GET", "/v1/products/", { search, page: 1, page_size: 8 })).results;
   }
 

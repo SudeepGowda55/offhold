@@ -3,6 +3,7 @@ import { withSandbox } from "@/core/http";
 import { notifyText } from "@/core/notify";
 import { zidFor } from "@/core/sandbox";
 import { sql } from "@/lib/db";
+import { liveCatalog, liveStoreId, storefrontUrl } from "@/zid/storefront";
 
 type CallRow = { id: string; caller_phone: string; customer_name: string | null; language: string | null; turns: number; started_at: Date; last_at: Date };
 type ToolRow = { call_id: string; turn: number; tool: string; args: Record<string, unknown>; outcome: string; created_at: Date };
@@ -30,7 +31,8 @@ function outcomeOf(tools: ToolRow[]): string {
 
 export const GET = (req: NextRequest) =>
   withSandbox(req, async (sandbox) => {
-    const [orders, calls, tools, lines, events, handoffs, webhooks] = await Promise.all([
+    const [catalog, orders, calls, tools, lines, events, handoffs, webhooks] = await Promise.all([
+      liveCatalog().catch(() => []),
       zidFor(sandbox).listOrders({ per_page: 50 }),
       sql<CallRow>("SELECT id, caller_phone, customer_name, language, turns, started_at, last_at FROM app_calls WHERE sandbox_id = $1 ORDER BY started_at DESC LIMIT 20", [sandbox.id]),
       sql<ToolRow>("SELECT t.call_id, t.turn, t.tool, t.args, t.outcome, t.created_at FROM app_tool_calls t JOIN app_calls c ON c.id = t.call_id WHERE c.sandbox_id = $1 ORDER BY t.id", [sandbox.id]),
@@ -42,6 +44,7 @@ export const GET = (req: NextRequest) =>
     ]);
     return NextResponse.json({
       store: "Oud House Demo (fake)",
+      live: { storeId: liveStoreId(), storefront: storefrontUrl(), products: catalog.map((p) => ({ sku: p.sku, name: p.name.en, name_ar: p.name.ar, price: p.sale_price ?? p.price, in_stock: p.is_infinite || p.quantity > 0, quantity: p.is_infinite ? null : p.quantity })) },
       orders: orders.map((o) => ({
         id: o.id, status: o.order_status.code, status_name: o.order_status.name, customer: o.customer?.name ?? "", total: Number(o.order_total),
         items: o.products.map((p) => `${p.quantity} x ${p.name}`).join(", "), payment: o.payment.method.name, eta: o.shipping.method.estimated_delivery_time,

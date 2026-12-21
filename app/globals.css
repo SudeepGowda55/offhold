@@ -356,3 +356,7 @@ input.field:focus { outline: 2px solid var(--rose); outline-offset: 1px; }
 .flow-note { background: var(--paper-2); border-radius: 8px; padding: 10px 12px; margin: 8px 0 0; }
 .panel p + p { margin-top: 10px; }
 .panel.ink .rules li { opacity: 1; }
+.live-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 960px) { .live-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.live-item { border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; font-size: 0.86rem; }
+.live-item .mono { font-size: 0.7rem; opacity: 0.8; }

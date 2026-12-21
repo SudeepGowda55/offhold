@@ -8,7 +8,7 @@ export const metadata = pageMeta("/how", "How it works", "How Off Hold handles o
 const TOOLS = [
   ["get_my_orders()", "GET /v1/managers/store/orders?customer_id=<caller>", "Read. Customer comes from caller ID, not from the model."],
   ["get_order_details(order_id)", "GET /v1/managers/store/orders/{id}/view", "Read. Refused unless order.customer.id is the caller. Same answer as a missing order."],
-  ["search_products(query)", "GET /v1/products/?search=", "Read. Price, sale price, in stock or a few left."],
+  ["search_products(query)", "GET /v1/products/ (live: Store-Id + Role: Customer)", "Read, live from a real Zid store. Price, in stock or a few left."],
   ["cancel_order(order_id, confirmed)", "POST /v1/managers/store/orders/{id}/change-order-status", "The only write. Caller's order, status new, armed on an earlier turn."],
   ["handoff_to_merchant(reason)", "Off Hold's own callback list", "Logs a callback request for the store team."],
 ];

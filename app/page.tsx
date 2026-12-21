@@ -35,7 +35,7 @@ export default function Home() {
         <div />
         <div>
           <SimHud />
-          <div className="disclaimer-strip">Unofficial demo by Sudeep B D. Not affiliated with Zid. The store, shoppers and orders are synthetic.</div>
+          <div className="disclaimer-strip">Unofficial demo by Sudeep B D. Not affiliated with Zid. Products live in a Zid development store set up for this demo; shoppers and orders are synthetic.</div>
         </div>
       </section>
 
@@ -83,13 +83,13 @@ export default function Home() {
                 ["GET", "/v1/managers/store/orders?customer_id="],
                 ["GET", "/v1/managers/store/orders/{id}/view"],
                 ["POST", "/v1/managers/store/orders/{id}/change-order-status"],
-                ["GET", "/v1/products/?search="],
+                ["GET", "/v1/products/ (live, storefront)"],
                 ["POST", "/v1/managers/webhooks"],
               ].map(([m, p]) => <div className="endpoint" key={p}><b>{m}</b><span>{p}</span></div>)}
             </div>
             <div className="plate ink reveal">
-              <h3>Mock today, real Zid tomorrow</h3>
-              <p>Without a partner token, a mock that follows the documented request and response shapes stands in for api.zid.sa. Each visitor gets a private copy of the store. Set <span className="mono">ZID_BASE_URL</span> and a manager token and the same client talks to the real API.</p>
+              <h3>Live products, mock orders</h3>
+              <p>Prices and stock come live from a real Zid development store, read through Zid&apos;s storefront API. Orders and customers need a verified partner app, so they run on a mock that follows the documented shapes, a private copy per visitor. Set <span className="mono">ZID_BASE_URL</span> and a store&apos;s OAuth tokens and the same client reads real orders.</p>
               <div style={{ display: "flex", gap: 12, marginTop: 22, flexWrap: "wrap" }}>
                 <LabelLink href="/how" title="How it works" sub="tools · rules · API" />
                 <LabelLink href="/proof" title="Proof" sub="scripted calls · tests" tone="lime" />

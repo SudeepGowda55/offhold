@@ -6,7 +6,7 @@ Live: https://offhold.sudeepgowda.tech · Call the demo store: https://offhold.s
 
 Zid Voice already calls shoppers who abandon their carts. Its own page says the next piece, "customer support that never misses a call", is coming soon. For a small store, most of those calls are the same question about one order, and the hard part isn't the voice: it's making sure an agent that can read and change orders only ever touches the caller's own.
 
-> Unofficial demo by Sudeep B D. It is built around what Zid's public pages say Zid Voice and the Merchant API do. It is not affiliated with Zid and uses none of Zid's data. The store "Oud House Demo (fake)", every shopper, phone number, product and order in it is synthetic.
+> Unofficial demo by Sudeep B D. It is built around what Zid's public pages say Zid Voice and the Merchant API do. It is not affiliated with Zid and uses none of Zid's customer data. **Products, prices and stock are read live from a real Zid development store** (store 3318732, https://w8tofo.zid.store) set up for this demo. Orders, shoppers and phone numbers are synthetic and run on a mock that follows Zid's documented API, because Zid gives order and customer access only to verified partner apps.
 
 ## What it does
 
@@ -14,7 +14,7 @@ Zid Voice already calls shoppers who abandon their carts. Its own page says the 
 |---|---|
 | **Knows the caller** | The number the call comes from is resolved to a Zid customer once (`GET /v1/managers/store/customers?telephone=`). No tool takes a phone number or customer id, so nothing said on the call can switch accounts. |
 | **Answers "where is my order?"** | Reads the caller's orders from Zid (status, items, delivery estimate) and answers in one or two spoken sentences, in the caller's language. |
-| **Stock and price** | Searches the store's products (English or Arabic names) and says the price, the sale price, and whether it's in stock or nearly gone. |
+| **Stock and price, live from Zid** | Reads the catalogue of a real Zid store through Zid's storefront API (`Store-Id` + `Role: Customer`, no token), matches English or Arabic names, and says the price and whether it's in stock or nearly gone. |
 | **Cancels safely** | The only write. Caller's own order, status still `new`, and a yes given on a later turn than the question. The status is checked again at the write. |
 | **Refuses quietly** | Someone else's order and an order that doesn't exist get the same answer, so the agent can't be used to probe order numbers. Claiming to be the owner changes nothing. |
 | **Hands off** | Anything else becomes a callback request on the merchant dashboard. |
@@ -36,7 +36,8 @@ mock Zid (/mock/zid/v1/...) ──change-order-status──▶ order.status.upda
 ```
 
 - **Zid client** (`src/zid/client.ts`): typed calls for customers, orders, view order, change order status, products and webhooks, with Zid's `Authorization`, `X-Manager-Token` and `Accept-Language` headers.
-- **Mock of the Merchant API** (`app/mock/zid`, `src/mock`): follows the request and response shapes in docs.zid.sa, including the 401 envelope, required `page`/`per_page`, allowed status moves and webhook conditions. Each visitor gets a private copy of the store (its own manager token), so one person's cancel doesn't spoil the next demo. The mock is behind a partner token, like the real API.
+- **Live catalogue** (`src/zid/storefront.ts`): `GET https://api.zid.sa/v1/products/` as a customer for store 3318732, in English and Arabic, cached for 20 s. Zid's `search` parameter doesn't filter in customer mode, so names are matched in code.
+- **Mock of the Merchant API for orders** (`app/mock/zid`, `src/mock`): follows the request and response shapes in docs.zid.sa, including the 401 envelope, required `page`/`per_page`, allowed status moves and webhook conditions. Each visitor gets a private copy of the store (its own manager token), so one person's cancel doesn't spoil the next demo. The mock is behind a partner token, like the real API.
 - **Policy** (`src/agent/policy.ts`): three pure functions (`canReadOrders`, `canReadOrder`, `canCancel`) wrapped around every tool in `src/agent/tools.ts`. The model never sees an order that fails them.
 - **Agent** (`src/agent/run.ts`, `llm.ts`): one OpenAI-compatible client with a provider switch (`LLM_PROVIDER=groq|mistral|openai`). On a 429 it waits if Groq says a few seconds will do, otherwise moves down the chain. If everything is busy, `src/agent/fallback.ts` answers the four core requests from templates through the same tools.
 - **Webhooks** (`app/api/webhooks/zid`): Zid sends back the Basic-auth credentials set on the subscription; they're compared in constant time. Events are stored once and a duplicate still gets a 200, so Zid stops retrying it.
@@ -77,7 +78,7 @@ PUBLIC_ORIGIN=http://localhost:4671 npm run eval   # the 26 scripted calls (dev 
 
 Without `GROQ_API_KEY` the agent runs on the rules fallback; without `FISH_API_KEY` the browser speaks.
 
-To point it at the real Zid API: `ZID_BASE_URL=https://api.zid.sa`, `ZID_TOKEN=<partner token>`, and a store's manager token from OAuth in place of the demo sandbox.
+Products are read live from the Zid store in `ZID_STORE_ID` (default: the demo store 3318732; `none` uses the mock catalogue). To read real orders too: a verified Zid partner app, then `ZID_BASE_URL=https://api.zid.sa` and the store's OAuth tokens (`authorization` as the Bearer token, `access_token` as `X-Manager-Token`) in place of the demo sandbox.
 
 ## API
 

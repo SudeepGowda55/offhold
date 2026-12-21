@@ -7,7 +7,8 @@ import { speak } from "./voice";
 type Order = { id: number; status: string; status_name: string; customer: string; total: number; items: string; payment: string; eta: string | null; updated_at: string };
 type CallRow = { id: string; caller_phone: string; customer_name: string | null; language: string | null; turns: number; started_at: string; intent: string; outcome: string; tools: { turn: number; tool: string; args: Record<string, unknown>; outcome: string }[]; transcript: { role: string; text: string }[] };
 type EventRow = { id: number; order_id: number; status: string; customer: string; received_at: string; notify: string; language: "en" | "ar" };
-type Data = { orders: Order[]; calls: CallRow[]; events: EventRow[]; handoffs: { reason: string; created_at: string; customer_name: string | null; caller_phone: string }[]; webhooks: Record<string, number> };
+type Live = { storeId: string | null; storefront: string | null; products: { sku: string; name: string; name_ar: string; price: number; in_stock: boolean; quantity: number | null }[] };
+type Data = { live: Live; orders: Order[]; calls: CallRow[]; events: EventRow[]; handoffs: { reason: string; created_at: string; customer_name: string | null; caller_phone: string }[]; webhooks: Record<string, number> };
 
 const NEXT: Record<string, string[]> = { new: ["preparing", "cancelled"], preparing: ["ready"], ready: ["indelivery"], indelivery: ["delivered"], delivered: [], cancelled: [] };
 const NAME: Record<string, string> = { new: "New", preparing: "Preparing", ready: "Ready", indelivery: "In delivery", delivered: "Delivered", cancelled: "Cancelled" };
@@ -125,12 +126,34 @@ export function DashboardApp() {
         </section>
       </div>
 
+      {data.live.storeId && (
+        <section className="panel ink" aria-label="Live products" style={{ marginTop: 18 }}>
+          <div className="panel-title">
+            <h2>Products, live from Zid</h2>
+            <span className="chip oc-ok" style={{ color: "inherit" }}>real Zid store {data.live.storeId}</span>
+          </div>
+          <p className="muted" style={{ marginTop: -6 }}>
+            Read from a real Zid development store through Zid&apos;s storefront API, the same source the agent uses for price and stock questions.
+            {data.live.storefront && <> Storefront: <a href={data.live.storefront} target="_blank" rel="noreferrer" style={{ color: "var(--lime)" }}>{data.live.storefront.replace("https://", "")}</a></>}
+          </p>
+          <div className="live-grid">
+            {data.live.products.filter((p) => p.sku.startsWith("OH-")).map((p) => (
+              <div key={p.sku} className="live-item">
+                <b>{p.name}</b>
+                <span className="ar">{p.name_ar}</span>
+                <span className="mono">{p.price.toFixed(2)} SAR · {p.in_stock ? (p.quantity === null ? "unlimited" : `${p.quantity} in stock`) : "out of stock"}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="panel" aria-label="Orders" style={{ marginTop: 18 }}>
         <div className="panel-title">
-          <h2>Orders in Oud House Demo (fake)</h2>
+          <h2>Orders (Zid-shaped mock)</h2>
           <button className="small-btn ghost" onClick={reset} data-cursor="reset">Reset demo store</button>
         </div>
-        <p className="muted" style={{ marginTop: -6 }}>These buttons stand in for the merchant changing a status in the Zid dashboard. They call the same change-order-status endpoint, which fires the webhook.</p>
+        <p className="muted" style={{ marginTop: -6 }}>Order and customer APIs need a verified Zid partner app, so orders run on a mock that follows Zid's documented shapes. These buttons stand in for the merchant changing a status; they call the same change-order-status endpoint, which fires the webhook.</p>
         <div className="tbl-scroll">
           <table className="t">
             <thead><tr><th>Order</th><th>Shopper</th><th>Items</th><th>Total</th><th>Status</th><th>Delivery</th><th>Move to</th></tr></thead>
