@@ -1,6 +1,6 @@
 export const SITE = {
   name: "Off Hold",
-  url: process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://offhold-nine.vercel.app"),
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://offhold.sudeepgowda.tech",
   repo: "https://github.com/SudeepGowda55/offhold",
   tagline: "Every \"where is my order?\" call, answered",
   description:

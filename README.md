@@ -2,7 +2,7 @@
 
 **Every "where is my order?" call, answered.** Off Hold is a voice support agent for Zid stores. A shopper rings the store; the agent knows them by caller ID, reads their live order from Zid's Merchant API, answers stock and price questions, and cancels an order only while it's still new and only after the shopper says yes. English or Arabic, day and night.
 
-Live: https://offhold-nine.vercel.app · Call the demo store: https://offhold-nine.vercel.app/call · Merchant dashboard: https://offhold-nine.vercel.app/dashboard
+Live: https://offhold.sudeepgowda.tech · Call the demo store: https://offhold.sudeepgowda.tech/call · Merchant dashboard: https://offhold.sudeepgowda.tech/dashboard
 
 Zid Voice already calls shoppers who abandon their carts. Its own page says the next piece, "customer support that never misses a call", is coming soon. For a small store, most of those calls are the same question about one order, and the hard part isn't the voice: it's making sure an agent that can read and change orders only ever touches the caller's own.
 
