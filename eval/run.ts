@@ -1,7 +1,7 @@
 // Scripted calls against a fresh copy of the demo store, run in-process through the same
 // runTurn the API uses. Two modes: the live model chain (Groq) and the rules fallback alone.
 // Usage: PUBLIC_ORIGIN=http://localhost:4671 npx tsx eval/run.ts   (the dev server serves the mock Zid API)
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { createSandbox, zidFor, type Sandbox } from "@/core/sandbox";
 import { isArabic, runTurn } from "@/agent/run";
@@ -97,7 +97,9 @@ async function runCase(c: Case, mode: "model" | "fallback") {
 async function main() {
   const modes = (process.argv[2] ?? "model,fallback").split(",") as ("model" | "fallback")[];
   const groq = process.env.GROQ_API_KEY;
-  const out: Record<string, unknown> = { ran_at: new Date().toISOString(), store: "Oud House Demo (fake)", cases: CASES.length, customers: CUSTOMERS.length };
+  // Keep the other mode's results when only one mode is re-run.
+  const out: Record<string, unknown> = { ...(existsSync("data/eval.json") ? JSON.parse(readFileSync("data/eval.json", "utf8")) : {}), cases: CASES.length, customers: CUSTOMERS.length, catalogue: process.env.ZID_STORE_ID === "none" ? "mock" : "live Zid store" };
+  for (const m of modes) out[`${m}_ran_at`] = new Date().toISOString();
   for (const mode of modes) {
     process.env.GROQ_API_KEY = mode === "model" ? groq : "";
     const results: Awaited<ReturnType<typeof runCase>>[] = [];
