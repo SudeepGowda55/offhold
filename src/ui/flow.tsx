@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 // refused tool stops at the policy gate.
 const NODES = [
   { id: "phone", x: 70, y: 70, label: "Shopper's call", sub: "browser mic" },
-  { id: "stt", x: 250, y: 70, label: "Groq Whisper", sub: "speech to text" },
+  { id: "stt", x: 250, y: 70, label: "Deepgram Nova-3", sub: "speech to text" },
   { id: "agent", x: 430, y: 70, label: "Agent loop", sub: "Groq model + tools" },
   { id: "policy", x: 430, y: 220, label: "Policy gate", sub: "caller · status · yes" },
   { id: "zid", x: 640, y: 220, label: "Zid Merchant API", sub: "mock or api.zid.sa" },

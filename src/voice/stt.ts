@@ -1,24 +1,26 @@
-// Speech to text with Groq Whisper. The prompt nudges spelling of the store's words.
-const PROMPT = "Oud House. Where is my order? Royal Oud, Taifi rose, musk, bakhoor, oud oil, gift set. وين طلبي؟ عود، بخور، مسك.";
+// Speech to text with Deepgram Nova-3. `language=multi` handles English, Arabic and a mix of
+// both in one utterance; key terms nudge the store's product names.
+const KEYTERMS = ["Oud House", "Royal Oud", "Taifi", "bakhoor", "musk", "oud oil", "mabkhara", "Zid"];
 
 export async function transcribe(audio: Blob): Promise<{ text: string; language: "en" | "ar" }> {
-  const key = process.env.GROQ_API_KEY;
+  const key = process.env.DEEPGRAM_API_KEY;
   if (!key) throw new Error("Speech recognition is not configured.");
-  const form = new FormData();
-  form.append("file", audio, "speech.webm");
-  form.append("model", "whisper-large-v3-turbo");
-  form.append("response_format", "verbose_json");
-  form.append("temperature", "0");
-  form.append("prompt", PROMPT);
-  const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+  const url = new URL("https://api.deepgram.com/v1/listen");
+  url.searchParams.set("model", "nova-3");
+  url.searchParams.set("language", "multi");
+  url.searchParams.set("smart_format", "true");
+  url.searchParams.set("punctuate", "true");
+  for (const k of KEYTERMS) url.searchParams.append("keyterm", k);
+  const res = await fetch(url, {
     method: "POST",
-    headers: { Authorization: `Bearer ${key}` },
-    body: form,
+    headers: { Authorization: `Token ${key}`, "Content-Type": audio.type || "audio/webm" },
+    body: audio,
     signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw new Error(`Transcription failed (${res.status})`);
-  const json = (await res.json()) as { text: string; language?: string };
-  const text = json.text.trim();
-  const arabic = /arab|^ar$/i.test(json.language ?? "") || /[\u0600-\u06FF]/.test(text);
+  const json = (await res.json()) as { results?: { channels?: { alternatives?: { transcript?: string; languages?: string[] }[] }[] } };
+  const alt = json.results?.channels?.[0]?.alternatives?.[0];
+  const text = (alt?.transcript ?? "").trim();
+  const arabic = alt?.languages?.[0] === "ar" || /[\u0600-\u06FF]/.test(text);
   return { text, language: arabic ? "ar" : "en" };
 }

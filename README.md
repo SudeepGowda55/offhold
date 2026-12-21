@@ -26,7 +26,7 @@ https://github.com/user-attachments/assets/1384bb6f-fe00-4579-96fc-d181d61b4c0a
 
 ```
 browser mic ──audio──▶ POST /api/calls/:id/turn
-                         ├─ Groq Whisper (whisper-large-v3-turbo)          speech → text + language
+                         ├─ Deepgram Nova-3 (language=multi)               speech → text, English/Arabic
                          ├─ agent loop: Groq gpt-oss-120b → 20b → qwen3    tool calling, ≤5 steps
                          │    └─ policy gate (src/agent/policy.ts)         caller · status · yes, in code
                          │         └─ ZidClient ──HTTP──▶ ZID_BASE_URL     the mock below, or api.zid.sa
@@ -62,7 +62,7 @@ A status or product call passes when the reply carries the right fact (and is in
 
 Models in the model-chain run: gpt-oss-20b (14 calls), gpt-oss-120b (10) and qwen3.8-27b (7), whichever Groq's free tier had quota for. After that run, a live test caught qwen answering "tell me about order 1042" with an invented order (no tool call, made-up date and price; nothing real leaked, because no tool returned it). qwen is now out of the chain, and a grounding check throws away any reply containing a number that no tool returned and the caller didn't say, answering from the rules fallback instead.
 
-What this does **not** show: performance on a real store or real callers. The calls are typed, so Whisper isn't in the loop; there is one synthetic store; and I wrote both the fallback and the tests. An earlier run caught a real bug: a smaller model asked "shall I cancel?" twice, because a second check re-armed the confirmation. The policy now tells the model it has already asked.
+What this does **not** show: performance on a real store or real callers. The calls are typed, so speech recognition isn't in the loop; there is one synthetic store; and I wrote both the fallback and the tests. An earlier run caught a real bug: a smaller model asked "shall I cancel?" twice, because a second check re-armed the confirmation. The policy now tells the model it has already asked.
 
 ## Run it
 
@@ -70,7 +70,7 @@ Node 22+, PostgreSQL.
 
 ```bash
 npm install
-cp .env.example .env            # DATABASE_URL, GROQ_API_KEY, FISH_API_KEY (optional)
+cp .env.example .env            # DATABASE_URL, GROQ_API_KEY, DEEPGRAM_API_KEY, FISH_API_KEY (optional)
 createdb offhold
 npm run dev                     # http://localhost:4671 (the schema is created on first request)
 npm test                        # policy, cancel flow, rules fallback
@@ -103,7 +103,7 @@ app/mock/zid        the mock of Zid's Merchant API
 src/agent           policy, tools, prompt, model chain, rules fallback, turn loop
 src/zid             Zid API client
 src/core            demo stores, calls, notifications
-src/voice           Groq Whisper, Fish Audio
+src/voice           Deepgram speech to text, Fish Audio
 src/mock            seed data and the mock's store logic
 src/ui              the site (three.js, GSAP, Lenis)
 db/schema.sql       tables (zid_* for the mock, app_* for Off Hold)

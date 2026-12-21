@@ -3,7 +3,7 @@ import { Dial } from "@/ui/dial";
 import { Flow } from "@/ui/flow";
 import { Footer } from "@/ui/footer";
 
-export const metadata = pageMeta("/how", "How it works", "How Off Hold handles one spoken turn: Groq Whisper, a tool-calling agent, a policy gate in code, Zid's Merchant API, Fish Audio, and order webhooks that are checked and stored once.");
+export const metadata = pageMeta("/how", "How it works", "How Off Hold handles one spoken turn: Deepgram speech to text, a tool-calling agent, a policy gate in code, Zid's Merchant API, Fish Audio, and order webhooks that are checked and stored once.");
 
 const TOOLS = [
   ["get_my_orders()", "GET /v1/managers/store/orders?customer_id=<caller>", "Read. Customer comes from caller ID, not from the model."],
@@ -69,7 +69,7 @@ export default function HowPage() {
             <div className="panel ink reveal">
               <h2>Pointing it at real Zid</h2>
               <p>Set <span className="mono">ZID_BASE_URL=https://api.zid.sa</span>, the partner token as <span className="mono">ZID_TOKEN</span>, and the store&apos;s manager token from OAuth. The client already sends <span className="mono">Authorization</span>, <span className="mono">X-Manager-Token</span> and <span className="mono">Accept-Language</span>. Zid allows 60 requests a minute per store; one turn uses one to three.</p>
-              <p className="mono muted">Stack: Next.js 16 · TypeScript · PostgreSQL · Groq (Whisper, gpt-oss) · Fish Audio · three.js · GSAP · Lenis</p>
+              <p className="mono muted">Stack: Next.js 16 · TypeScript · PostgreSQL · Deepgram Nova-3 · Groq (gpt-oss) · Fish Audio · three.js · GSAP · Lenis</p>
             </div>
           </div>
         </div>

@@ -192,7 +192,7 @@ export function CallApp() {
           <div className="panel-title"><h2>Voice</h2>
             <button className="small-btn ghost" onClick={() => setVoiceOn(!voiceOn)} aria-pressed={voiceOn}>{voiceOn ? "on" : "off"}</button>
           </div>
-          <p style={{ margin: 0 }}>Groq Whisper hears you, a Groq model picks the tools, Fish Audio speaks (browser voice if Fish is unavailable).</p>
+          <p style={{ margin: 0 }}>Deepgram hears you, a Groq model picks the tools, Fish Audio speaks (browser voice if Fish is unavailable).</p>
           <p className="mono muted" style={{ marginBottom: 0 }}>Products: live from a real Zid store · Orders: Zid-shaped mock</p>
           {lastAgent?.model && <p className="mono muted" style={{ marginBottom: 0 }}>last answer: {lastAgent.model}</p>}
         </div>
