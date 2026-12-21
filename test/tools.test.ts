@@ -44,4 +44,11 @@ describe("grounding", () => {
     expect(ungroundedNumbers("Order 1042 was delivered on 18 November, 350 riyals.", sources)).toEqual(["1042", "18", "350"]);
     expect(ungroundedNumbers("طلبك رقم ١٠٤٦ في الطريق", sources)).toEqual([]);
   });
+
+  it("only names orders a tool touched this turn", async () => {
+    const { unverifiedOrderNumbers } = await import("@/agent/run");
+    expect(unverifiedOrderNumbers("Your order 1046 is out for delivery.", [])).toEqual(["1046"]);
+    expect(unverifiedOrderNumbers("I can't find order 1042 on your account.", [{ args: { order_id: 1042 }, result: { error: "no" } }])).toEqual([]);
+    expect(unverifiedOrderNumbers("Order 1046 arrives by 9 pm.", [{ args: {}, result: { orders: [{ order_id: 1046 }] } }])).toEqual([]);
+  });
 });

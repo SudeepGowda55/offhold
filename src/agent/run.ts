@@ -34,6 +34,13 @@ export type TurnInput = {
 
 export type TurnResult = { reply: string; tools: ToolOutcome[]; pendingCancel: PendingCancel; model: string };
 
+// Order numbers are stricter: the agent may only name an order that a tool touched in this
+// turn, so it can't "confirm" an order the caller merely claimed ("my order 1046 is out, right?").
+export function unverifiedOrderNumbers(reply: string, tools: { args: Record<string, unknown>; result: unknown }[]): string[] {
+  const seen = toLatinDigits(tools.map((t) => JSON.stringify(t.args) + JSON.stringify(t.result)).join("\n"));
+  return [...new Set(toLatinDigits(reply).match(/\b\d{4,6}\b/g) ?? [])].filter((n) => !seen.includes(n));
+}
+
 export async function runTurn(input: TurnInput): Promise<TurnResult> {
   const ctx: ToolContext = { callId: input.callId, turn: input.turn, caller: input.caller, language: input.language, pendingCancel: input.pendingCancel, zid: input.zid, log: input.log };
   const messages: ChatMessage[] = [
@@ -57,7 +64,7 @@ export async function runTurn(input: TurnInput): Promise<TurnResult> {
     if (!res.message.tool_calls) {
       const reply = (res.message.content ?? "").trim();
       const sources = [input.utterance, ...input.history.map((h) => h.content), ...tools.map((t) => JSON.stringify(t.result))].join("\n");
-      if (ungroundedNumbers(reply, sources).length) {
+      if (ungroundedNumbers(reply, sources).length || unverifiedOrderNumbers(reply, tools).length) {
         const fb = await fallbackTurn(ctx, input.utterance, tools);
         return { reply: fb.reply, tools: [...tools, ...fb.tools], pendingCancel: ctx.pendingCancel, model: `rules fallback (${model} reply not grounded)` };
       }
