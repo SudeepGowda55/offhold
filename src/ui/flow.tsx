@@ -9,9 +9,9 @@ const NODES = [
   { id: "stt", x: 250, y: 70, label: "Deepgram Nova-3", sub: "speech to text" },
   { id: "agent", x: 430, y: 70, label: "Agent loop", sub: "Groq model + tools" },
   { id: "policy", x: 430, y: 220, label: "Policy gate", sub: "caller · status · yes" },
-  { id: "zid", x: 640, y: 220, label: "Zid Merchant API", sub: "mock or api.zid.sa" },
+  { id: "zid", x: 640, y: 220, label: "Zid Merchant API", sub: "mocked here" },
   { id: "tts", x: 640, y: 70, label: "Fish Audio", sub: "agent voice" },
-  { id: "hook", x: 250, y: 220, label: "Webhook inbox", sub: "Basic auth · dedupe" },
+  { id: "hook", x: 250, y: 220, label: "Webhook inbox", sub: "signature · dedupe" },
 ] as const;
 
 const PATHS: Record<string, { stops: string[]; blocked?: boolean; note: string }> = {
@@ -36,7 +36,7 @@ export function Flow() {
     const t0 = performance.now();
     setRefused(false);
     const tick = (now: number) => {
-      const t = (now - t0) / seg;
+      const t = Math.max(0, (now - t0) / seg); // the first frame can be stamped before t0
       const i = Math.min(Math.floor(t), pts.length - 2);
       const f = Math.min(t - i, 1);
       const a = pts[i];
