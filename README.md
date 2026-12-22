@@ -26,12 +26,12 @@ https://github.com/user-attachments/assets/1384bb6f-fe00-4579-96fc-d181d61b4c0a
 
 ```
 browser mic ──audio──▶ POST /api/calls/:id/turn
-                         ├─ Deepgram Nova-3 (language=multi)               speech → text, English/Arabic
+                         ├─ Deepgram Nova-3 (Groq Whisper as backup)       speech → text, English/Arabic
                          ├─ agent loop: Groq gpt-oss-120b → 20b → qwen3    tool calling, ≤5 steps
                          │    └─ policy gate (src/agent/policy.ts)         caller · status · yes, in code
                          │         └─ ZidClient ──HTTP──▶ ZID_BASE_URL     the mock below, or api.zid.sa
                          └─ rules fallback if every model is rate limited  same tools, same checks
-reply text ──▶ POST /api/tts ──▶ Fish Audio (stock voices, EN / AR)        browser speechSynthesis if it fails
+reply text ──▶ POST /api/tts ──▶ Fish Audio (stock voices, EN / AR)        then Deepgram Aura (EN), then browser speechSynthesis
 
 mock Zid (/mock/zid/v1/...) ──change-order-status──▶ order.status.update ──Basic auth──▶ /api/webhooks/zid
                                                                          dedupe on (order, status, updated_at)
@@ -78,7 +78,7 @@ npm run typecheck
 PUBLIC_ORIGIN=http://localhost:4671 npm run eval   # the 26 scripted calls (dev server must be running)
 ```
 
-Without `GROQ_API_KEY` the agent runs on the rules fallback; without `FISH_API_KEY` the browser speaks.
+Without `GROQ_API_KEY` the agent runs on the rules fallback; without `FISH_API_KEY` Deepgram Aura speaks English and the browser speaks Arabic.
 
 Products are read live from the Zid store in `ZID_STORE_ID` (default: the demo store 3318732; `none` uses the mock catalogue). To read real orders too: a verified Zid partner app, then `ZID_BASE_URL=https://api.zid.sa` and the store's OAuth tokens (`authorization` as the Bearer token, `access_token` as `X-Manager-Token`) in place of the demo sandbox.
 
@@ -103,7 +103,7 @@ app/mock/zid        the mock of Zid's Merchant API
 src/agent           policy, tools, prompt, model chain, rules fallback, turn loop
 src/zid             Zid API client
 src/core            demo stores, calls, notifications
-src/voice           Deepgram speech to text, Fish Audio
+src/voice           Deepgram speech to text (Groq Whisper backup), Fish Audio voice (Deepgram Aura backup)
 src/mock            seed data and the mock's store logic
 src/ui              the site (three.js, GSAP, Lenis)
 db/schema.sql       tables (zid_* for the mock, app_* for Off Hold)

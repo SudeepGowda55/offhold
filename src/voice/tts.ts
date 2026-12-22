@@ -4,7 +4,24 @@ const VOICES = {
   ar: process.env.FISH_VOICE_AR || "e67cfe727c3743b1a18ea7bb759349b5",
 };
 
+// Fish Audio first; Deepgram Aura (English only) if Fish fails; the browser's own voice after that.
 export async function speak(text: string, language: "en" | "ar"): Promise<Response> {
+  try {
+    return await fish(text, language);
+  } catch (err) {
+    if (language !== "en" || !process.env.DEEPGRAM_API_KEY) throw err;
+    const res = await fetch("https://api.deepgram.com/v1/speak?model=aura-2-thalia-en&encoding=mp3", {
+      method: "POST",
+      headers: { Authorization: `Token ${process.env.DEEPGRAM_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok || !res.body) throw new Error(`Voice failed (${res.status})`);
+    return res;
+  }
+}
+
+async function fish(text: string, language: "en" | "ar"): Promise<Response> {
   const key = process.env.FISH_API_KEY;
   if (!key) throw new Error("No voice configured");
   const res = await fetch("https://api.fish.audio/v1/tts", {
