@@ -1,6 +1,6 @@
 // The real catalogue, read live from a Zid store through Zid's public storefront API
-// (`Role: Customer` + `Store-Id`, no token). Orders and customers still need a verified
-// partner app, so they stay on the Zid-shaped mock.
+// (`Role: Customer` + `Store-Id`, no token). Orders and customers need an installed
+// Zid app, so they stay on the Zid-shaped mock.
 import type { ZidProduct } from "./client";
 
 type StorefrontProduct = { id: string; sku: string; name: string; price: number; sale_price: number | null; quantity: number | null; is_infinite: boolean; currency: string };

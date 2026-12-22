@@ -14,13 +14,13 @@ const CHAPTERS = [
     trace: [["GET /v1/managers/store/customers?telephone=966500000101", ""], ["-> Noura Al-Qahtani, 2 orders", "ok"]],
   },
   {
-    title: "\"Where is my order?\" gets the live answer.",
-    body: "The agent reads the order straight from Zid's Merchant API: status, items, delivery estimate. It answers in one or two spoken sentences, in English or Arabic.",
+    title: "\"Where is my order?\" gets the order's real status.",
+    body: "The agent reads the order through Zid's Merchant API (mocked here): status, items, delivery estimate. It answers in one or two spoken sentences, in English or Arabic.",
     trace: [["get_my_orders()", ""], ["-> 1046 · indelivery · Today, by 9 pm", "ok"], ["\"It's out for delivery, expected today by 9 pm.\"", ""]],
   },
   {
     title: "Cancel only while it's new, and only after a yes.",
-    body: "Cancelling is the one write. It works only on the caller's own order, only while the status is still new, and only on a later turn than the question. The model can't skip the yes.",
+    body: "Cancelling is the one write. It works only on the caller's own order, only while the status is still new, and only on a yes in the caller's next reply. The model can't skip the yes.",
     trace: [["cancel_order(1048)", ""], ["-> needs_confirmation", "ok"], ["caller: \"Yes, cancel it.\"", ""], ["cancel_order(1048, confirmed) -> cancelled", "ok"]],
   },
   {

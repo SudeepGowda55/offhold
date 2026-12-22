@@ -4,7 +4,7 @@ export const SITE = {
   repo: "https://github.com/SudeepGowda55/offhold",
   tagline: "Every \"where is my order?\" call, answered",
   description:
-    "Off Hold is a voice support agent for Zid stores. A shopper calls, it finds them by phone number, reads the live order from Zid's Merchant API, answers stock questions and cancels only new orders.",
+    "Off Hold is a voice support agent for Zid stores. A shopper calls, it finds them by phone number, reads their order through a mock of Zid's Merchant API, answers price and stock questions live from a real Zid store, and cancels only new orders.",
 };
 
 export const OG_IMAGE = { url: "/og.png", width: 1200, height: 627, alt: "Off Hold: a voice support agent for Zid stores" };

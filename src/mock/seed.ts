@@ -1,4 +1,5 @@
-// Synthetic store for the demo. Every shopper, number, address and order here is invented.
+// Synthetic store. The Oud House name, some first names and the Royal Oud item follow the example
+// on Zid's public Zid Voice page; numbers, addresses and orders are invented.
 // Phone numbers use the 9665000001xx block and say "(fake)" wherever they are shown.
 
 export const STORE_NAME = "Oud House Demo (fake)";

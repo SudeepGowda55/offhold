@@ -22,8 +22,8 @@ export default function Home() {
             <div />
             <div className="hero-copy">
               <p>
-                Off Hold is the support call that Zid Voice lists as coming soon. A shopper rings the store, the agent knows them by caller ID, reads their live order
-                from Zid&apos;s Merchant API and answers in English or Arabic, day and night.
+                Off Hold is the support call that Zid Voice lists as coming soon. A shopper rings the store, the agent knows them by caller ID, reads their order
+                through Zid&apos;s Merchant API (mocked here) and answers in English or Arabic, day and night.
               </p>
               <div className="hero-cta">
                 <LabelLink href="/call" title="Call the demo store" sub="mic or typed · EN / عربي" tone="lime" cursor="call" />
@@ -65,8 +65,8 @@ export default function Home() {
               <p>Intent and outcome come from the tools the agent actually ran (an order lookup, a refused read, a cancel), not from a guess about the words. Callbacks land in a list.</p>
             </div>
             <div className="plate ink reveal">
-              <h3>Status changes, live from Zid</h3>
-              <p>The store subscribes to <span className="mono">order.status.update</span> with Basic-auth credentials. Each change shows up once, even when Zid delivers it twice, with the update the shopper would get.</p>
+              <h3>Status changes, as they happen</h3>
+              <p>The store subscribes to <span className="mono">order.status.update</span> with Basic-auth credentials and checks the signature on each delivery. Each change shows up once, even when it is delivered twice, with the update the shopper would get.</p>
             </div>
           </div>
           <StatusTrack />
@@ -89,7 +89,7 @@ export default function Home() {
             </div>
             <div className="plate ink reveal">
               <h3>Live products, mock orders</h3>
-              <p>Prices and stock come live from a real Zid development store, read through Zid&apos;s storefront API. Orders and customers need a verified partner app, so they run on a mock that follows the documented shapes, a private copy per visitor. Set <span className="mono">ZID_BASE_URL</span> and a store&apos;s OAuth tokens and the same client reads real orders.</p>
+              <p>Prices and stock come live from a real Zid development store, read through Zid&apos;s storefront API. Orders and customers need an installed Zid app, which needs a verified partner account, so in this demo they run on a mock that follows the documented shapes, a private copy per visitor. The client already speaks Zid&apos;s documented API. Going live needs the OAuth install step, which stores each shop&apos;s two tokens in place of the demo sandbox.</p>
               <div style={{ display: "flex", gap: 12, marginTop: 22, flexWrap: "wrap" }}>
                 <LabelLink href="/how" title="How it works" sub="tools · rules · API" />
                 <LabelLink href="/proof" title="Proof" sub="scripted calls · tests" tone="lime" />

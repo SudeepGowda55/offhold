@@ -42,7 +42,7 @@ export function DashboardApp() {
   async function move(id: number, status: string) {
     setBusy(`${id}`);
     const res = await fetch("/api/dashboard/status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order_id: id, status }) });
-    setNote(res.ok ? `Order ${id} → ${NAME[status]}. Zid sent order.status.update.` : (await res.json()).error);
+    setNote(res.ok ? `Order ${id} → ${NAME[status]}. The mock sent order.status.update.` : (await res.json()).error);
     setBusy("");
     await load();
   }
@@ -111,8 +111,8 @@ export function DashboardApp() {
         </section>
 
         <section className="panel ink" aria-label="Status webhooks">
-          <div className="panel-title"><h2>Live from Zid</h2><button className="small-btn ghost" onClick={replay} disabled={busy === "replay"} data-cursor="replay">Replay last webhook</button></div>
-          <p className="mono muted" style={{ marginTop: -6 }}>order.status.update · Basic auth checked · one row per order, status and time</p>
+          <div className="panel-title"><h2>Status webhooks (Zid-shaped mock)</h2><button className="small-btn ghost" onClick={replay} disabled={busy === "replay"} data-cursor="replay">Replay last webhook</button></div>
+          <p className="mono muted" style={{ marginTop: -6 }}>order.status.update · Basic auth and signature checked · one row per order, status and time</p>
           {data.events.length === 0 && <p className="muted">Move an order below and its webhook lands here.</p>}
           <div className="events" data-lenis-prevent>
             {data.events.map((e) => (
@@ -153,7 +153,7 @@ export function DashboardApp() {
           <h2>Orders (Zid-shaped mock)</h2>
           <button className="small-btn ghost" onClick={reset} data-cursor="reset">Reset demo store</button>
         </div>
-        <p className="muted" style={{ marginTop: -6 }}>Order and customer APIs need a verified Zid partner app, so orders run on a mock that follows Zid's documented shapes. These buttons stand in for the merchant changing a status; they call the same change-order-status endpoint, which fires the webhook.</p>
+        <p className="muted" style={{ marginTop: -6 }}>Orders and customers need an installed Zid app, which needs a verified partner account, so in this demo they run on a mock that follows Zid's documented shapes. These buttons stand in for the merchant changing a status; they call the same change-order-status endpoint, which fires the webhook.</p>
         <div className="tbl-scroll">
           <table className="t">
             <thead><tr><th>Order</th><th>Shopper</th><th>Items</th><th>Total</th><th>Status</th><th>Delivery</th><th>Move to</th></tr></thead>
