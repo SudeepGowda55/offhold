@@ -8,14 +8,13 @@ const KEYTERMS = {
 type Lang = "en" | "ar";
 type Heard = { text: string; language: Lang };
 
-// Deepgram first; Groq Whisper only as the backup if Deepgram errors or times out.
+// One retry if Deepgram errors or times out.
 export async function transcribe(audio: Blob, lang: Lang): Promise<Heard> {
   try {
     return await deepgram(audio, lang);
   } catch (err) {
-    if (!process.env.GROQ_API_KEY) throw err;
-    console.warn("deepgram failed, using whisper:", (err as Error).message);
-    return whisper(audio, lang);
+    console.warn("deepgram failed, trying once more:", (err as Error).message);
+    return deepgram(audio, lang);
   }
 }
 
@@ -32,7 +31,7 @@ async function deepgram(audio: Blob, lang: Lang): Promise<Heard> {
     method: "POST",
     headers: { Authorization: `Token ${key}`, "Content-Type": audio.type || "audio/webm" },
     body: audio,
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(12_000),
   });
   if (!res.ok) throw new Error(`Transcription failed (${res.status})`);
   const json = (await res.json()) as { results?: { channels?: { alternatives?: { transcript?: string; languages?: string[] }[] }[] } };
@@ -40,22 +39,4 @@ async function deepgram(audio: Blob, lang: Lang): Promise<Heard> {
   const text = (alt?.transcript ?? "").trim();
   const arabic = alt?.languages?.[0] === "ar" || /[\u0600-\u06FF]/.test(text);
   return { text, language: arabic ? "ar" : "en" };
-}
-
-async function whisper(audio: Blob, lang: Lang): Promise<Heard> {
-  const form = new FormData();
-  form.append("file", audio, "speech.webm");
-  form.append("model", "whisper-large-v3-turbo");
-  form.append("response_format", "verbose_json");
-  if (lang === "ar") form.append("language", "ar");
-  const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
-    body: form,
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (!res.ok) throw new Error(`Transcription failed (${res.status})`);
-  const json = (await res.json()) as { text: string; language?: string };
-  const text = json.text.trim();
-  return { text, language: /arab|^ar$/i.test(json.language ?? "") || /[\u0600-\u06FF]/.test(text) ? "ar" : "en" };
 }

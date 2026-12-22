@@ -8,7 +8,7 @@ Zid Voice already calls shoppers who abandon their carts. Its own page says the 
 
 https://github.com/user-attachments/assets/1384bb6f-fe00-4579-96fc-d181d61b4c0a
 
-Recorded before speech to text moved from Groq Whisper to Deepgram Nova-3; Whisper is now the backup.
+Recorded before speech to text moved from Groq Whisper to Deepgram Nova-3.
 
 > Unofficial demo by Sudeep B D. It is built around what Zid's public pages say Zid Voice and the Merchant API do. It is not affiliated with Zid and uses none of Zid's customer data. **Products, prices and stock are read live from a real Zid development store** (store 3318732, https://w8tofo.zid.store) set up for this demo. Orders, shoppers and phone numbers are synthetic and run on a mock that follows Zid's documented API: orders and customers need an installed Zid app, which needs a verified partner account. The store name, a few first names and the Royal Oud product follow the example on Zid's own Zid Voice page.
 
@@ -28,7 +28,7 @@ Recorded before speech to text moved from Groq Whisper to Deepgram Nova-3; Whisp
 
 ```
 browser mic ──audio──▶ POST /api/calls/:id/turn
-                         ├─ Deepgram Nova-3 (Groq Whisper as backup)       speech → text, English/Arabic
+                         ├─ Deepgram Nova-3                               speech → text, English/Arabic
                          ├─ agent loop: Groq gpt-oss-120b → 20b → Kimi K3.1  tool calling, ≤5 steps
                          │    └─ policy gate (src/agent/policy.ts)         caller · status · yes, in code
                          │         └─ ZidClient ──HTTP──▶ ZID_BASE_URL     the mock below
@@ -107,7 +107,7 @@ app/mock/zid        the mock of Zid's Merchant API
 src/agent           policy, tools, prompt, model chain, rules fallback, turn loop
 src/zid             Zid API client
 src/core            demo stores, calls, notifications
-src/voice           Deepgram speech to text (Groq Whisper backup), Fish Audio voice (Deepgram Aura backup)
+src/voice           Deepgram speech to text, Fish Audio voice (Deepgram Aura backup)
 src/mock            seed data and the mock's store logic
 src/ui              the site (three.js, GSAP, Lenis)
 db/schema.sql       tables (zid_* for the mock, app_* for Off Hold)
