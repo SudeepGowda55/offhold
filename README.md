@@ -66,7 +66,7 @@ The model-chain run used the mock catalogue and predates the order-number check 
 
 Models in the model-chain run: gpt-oss-20b (14 calls), gpt-oss-120b (10) and qwen3.8-27b (7), whichever Groq's free tier had quota for. After that run, a live test caught qwen answering "tell me about order 1042" with an invented order (no tool call, made-up date and price; nothing real leaked, because no tool returned it). qwen is now out of the chain, and a grounding check throws away any reply containing a number that no tool returned and the caller didn't say, answering from the rules fallback instead.
 
-What this does **not** show: performance on a real store or real callers. The calls are typed, so speech recognition isn't in the loop; there is one synthetic store; and I wrote both the fallback and the tests. An earlier run caught a real bug: a smaller model asked "shall I cancel?" twice, because a second check re-armed the confirmation. Code now asks that question itself and acts on the yes, so the model can't ask twice or ask something else.
+What this does **not** show: performance on a real store or real callers. The calls are typed, so speech recognition isn't in the loop; there is one synthetic store; and I wrote both the fallback and the tests. An earlier run caught a real bug: a smaller model asked "shall I cancel?" twice, because a second check re-armed the confirmation. Code now asks that question itself and acts on a clear yes, so after one the model can't ask again. If the reply is unclear, the question may be asked again.
 
 ## Run it
 
