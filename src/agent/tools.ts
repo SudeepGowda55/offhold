@@ -1,13 +1,14 @@
 import { sql } from "@/lib/db";
 import type { ZidClient, ZidOrder } from "@/zid/client";
 import { ZidError } from "@/zid/client";
-import { canCancel, canReadOrder, canReadOrders, type Caller, type PendingCancel } from "./policy";
+import { askedLastTurn, canCancel, canReadOrder, canReadOrders, saysNo, saysYes, type Caller, type PendingCancel } from "./policy";
 
 export type ToolContext = {
   callId: string;
   turn: number;
   caller: Caller;
   language: "en" | "ar";
+  utterance: string;
   pendingCancel: PendingCancel;
   zid: Pick<ZidClient, "listOrders" | "viewOrder" | "changeOrderStatus" | "searchProducts">;
   log?: boolean;
@@ -86,16 +87,17 @@ export async function runTool(ctx: ToolContext, tool: string, args: Record<strin
     return out;
   };
   const orderId = Number(args.order_id);
+  const validId = Number.isInteger(orderId) && orderId <= 2_147_483_647; // Zid ids here are Postgres integers
 
   switch (tool) {
     case "get_my_orders": {
       const d = canReadOrders(ctx.caller);
       if (!d.allow) return done(d.outcome, { error: d.say });
       const orders = await ctx.zid.listOrders({ customer_id: ctx.caller.customerId!, per_page: 5 });
-      return done("ok", { customer: ctx.caller.name, orders: orders.map((o) => summarise(o, ctx.language)) });
+      return done("ok", { customer: ctx.caller.name, count: orders.length, orders: orders.map((o) => summarise(o, ctx.language)) });
     }
     case "get_order_details": {
-      const order = Number.isInteger(orderId) ? await ctx.zid.viewOrder(orderId) : null;
+      const order = validId ? await ctx.zid.viewOrder(orderId) : null;
       const d = canReadOrder(ctx.caller, order);
       if (!d.allow) return done(d.outcome, { error: d.say });
       return done("ok", { ...summarise(order!, ctx.language), history: order!.histories.map((h) => ({ status: h.order_status_name, at: h.created_at })) });
@@ -120,11 +122,12 @@ export async function runTool(ctx: ToolContext, tool: string, args: Record<strin
       });
     }
     case "cancel_order": {
-      const order = Number.isInteger(orderId) ? await ctx.zid.viewOrder(orderId) : null;
-      const d = canCancel(ctx.caller, order, ctx.pendingCancel, ctx.turn, args.confirmed === true);
+      const order = validId ? await ctx.zid.viewOrder(orderId) : null;
+      const d = canCancel(ctx.caller, order, ctx.pendingCancel, ctx.turn, args.confirmed === true, ctx.utterance);
       if (!d.allow) {
-        // Arm once; asking again later must not push the confirmation window forward.
-        if (d.outcome === "needs_confirmation" && ctx.pendingCancel?.orderId !== orderId) ctx.pendingCancel = { orderId, turn: ctx.turn };
+        // Each question opens one window, the caller's next reply. A yes or a no to the last question doesn't open a new one.
+        const answered = ctx.pendingCancel?.orderId === orderId && askedLastTurn(ctx.pendingCancel, ctx.turn) && (saysYes(ctx.utterance, orderId) || saysNo(ctx.utterance));
+        if (d.outcome === "needs_confirmation" && !answered) ctx.pendingCancel = { orderId, turn: ctx.turn };
         return done(d.outcome, { error: d.outcome === "needs_confirmation" ? undefined : d.say, next_step: d.outcome === "needs_confirmation" ? d.say : undefined, order: order && d.outcome === "needs_confirmation" ? summarise(order, ctx.language) : undefined });
       }
       try {

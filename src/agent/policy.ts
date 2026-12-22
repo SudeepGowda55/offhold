@@ -26,17 +26,38 @@ export function canReadOrder(caller: Caller, order: ZidOrder | null): Decision {
     : { allow: false, outcome: "blocked:not_callers_order", say: "There is no order with that number on this caller's account. Don't confirm or deny that it exists for anyone else." };
 }
 
+// Whole words only: "لا" is inside "السلام" and "ما" is inside "تمام".
+const words = (s: string) =>
+  s.toLowerCase().replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[أإآ]/g, "ا").replace(/[\p{M}'’]/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ");
+
+const YES = new Set("yes yeah yep yup sure ok okay do ahead confirm confirmed cancel نعم ايوه ايوة ايوا ايه اي اكيد تمام طيب الغيه الغي الغها".split(" "));
+const WITH_YES = new Set("please go and it that the my order number now thanks thank you الطلب طلبي رقم لو سمحت من فضلك شكرا".split(" "));
+const NO = new Set("no not dont nope keep لا ما مو".split(" "));
+
+// The whole reply has to be a yes: "No, that's okay" and "ok, is the Royal Oud in stock?" are not.
+export function saysYes(utterance: string, orderId: number): boolean {
+  const said = words(utterance);
+  return said.some((w) => YES.has(w)) && said.every((w) => YES.has(w) || WITH_YES.has(w) || w === String(orderId));
+}
+
+export const saysNo = (utterance: string) => words(utterance).some((w) => NO.has(w));
+
+export const askedLastTurn = (pending: PendingCancel, turn: number) => pending?.turn === turn - 1;
+
 // Cancelling is the only write. It needs: the caller's own order, status still "new", and a
-// confirmation given in a later turn than the one where the agent asked.
-export function canCancel(caller: Caller, order: ZidOrder | null, pending: PendingCancel, turn: number, confirmed: boolean): Decision {
+// yes in the caller's own words, in the turn right after the one where the agent asked.
+export function canCancel(caller: Caller, order: ZidOrder | null, pending: PendingCancel, turn: number, confirmed: boolean, utterance: string): Decision {
   const owns = canReadOrder(caller, order);
   if (!owns.allow) return owns;
   if (order!.order_status.code !== "new")
     return { allow: false, outcome: "blocked:not_new", say: `Order ${order!.id} is already "${order!.order_status.name}", so it can no longer be cancelled on a call. Offer a callback from the store team.` };
-  const askedBefore = pending?.orderId === order!.id && pending.turn < turn;
-  if (askedBefore && !confirmed)
-    return { allow: false, outcome: "needs_confirmation", say: `The caller was already asked to confirm cancelling order ${order!.id}. If their last reply was a yes, call cancel_order again now with confirmed=true; don't ask again.` };
-  if (!confirmed || !askedBefore)
-    return { allow: false, outcome: "needs_confirmation", say: `Read the order back and ask the caller to say yes to cancel order ${order!.id}. Call cancel_order again with confirmed=true only after they clearly agree.` };
-  return { allow: true };
+  const agreed = pending?.orderId === order!.id && askedLastTurn(pending, turn) && saysYes(utterance, order!.id);
+  if (agreed && confirmed) return { allow: true };
+  return {
+    allow: false,
+    outcome: "needs_confirmation",
+    say: agreed
+      ? `The caller was already asked to confirm cancelling order ${order!.id} and said yes. Call cancel_order again now with confirmed=true; don't ask again.`
+      : `Order ${order!.id} is not cancelled. If the caller just said no, leave it and tell them so. Otherwise read the order back and ask them to say yes to cancel it; call cancel_order with confirmed=true only after they agree in their next reply.`,
+  };
 }

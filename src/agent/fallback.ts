@@ -1,12 +1,12 @@
 // A rules-based stand-in for when every model is rate limited. It understands the four core
 // requests, answers from templates, and goes through the same runTool (and so the same policy).
+import { askedLastTurn, saysNo, saysYes } from "./policy";
 import { runTool, type ToolContext, type ToolOutcome } from "./tools";
 
 type Lang = "en" | "ar";
 type Order = { order_id: number; status: string; status_name: string; items: string[]; total: string; delivery_estimate: string | null };
 type Product = { name: string; price: string; in_stock: boolean; few_left: boolean };
 
-const YES = /\b(yes|yeah|yep|sure|please do|go ahead|confirm|ok(ay)?)\b|نعم|ايوه|أيوه|ايوا|ايه|إيه|أكيد|اكيد|تمام|طيب|اي\b/i;
 const CANCEL = /cancel|إلغاء|الغاء|ألغي|الغي|ألغ/i;
 const PRODUCT = /stock|price|cost|how much|do you (have|sell)|available|عندكم|سعر|بكم|متوفر|موجود/i;
 const STOP = /\b(is|are|the|a|an|do|you|have|in|stock|price|of|how|much|what|does|cost|sell|available|any|please|your|there)\b|\?|عندكم|هل|سعر|بكم|متوفر|موجود|كم/gi;
@@ -56,8 +56,13 @@ export async function fallbackTurn(ctx: ToolContext, utterance: string, alreadyR
 
   const mentioned = Number(/\b(\d{3,6})\b/.exec(utterance.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))))?.[1]) || null;
 
-  if (ctx.pendingCancel && YES.test(utterance)) {
-    const out = await call("cancel_order", { order_id: ctx.pendingCancel.orderId, confirmed: true });
+  const asked = askedLastTurn(ctx.pendingCancel, ctx.turn) ? ctx.pendingCancel : null;
+  if (asked && saysNo(utterance)) {
+    ctx.pendingCancel = null;
+    return { reply: say(lang, "Okay, I've left it as it is.", "تمام، تركت الطلب مثل ما هو."), tools };
+  }
+  if (asked && saysYes(utterance, asked.orderId)) {
+    const out = await call("cancel_order", { order_id: asked.orderId, confirmed: true });
     return { reply: out.outcome === "cancelled" ? say(lang, `Done, order ${out.args.order_id} is cancelled.`, `تم، ألغيت الطلب رقم ${out.args.order_id}.`) : refusal(lang, out), tools };
   }
 
@@ -66,7 +71,10 @@ export async function fallbackTurn(ctx: ToolContext, utterance: string, alreadyR
     if (!id) {
       const list = await call("get_my_orders", {});
       if (list.outcome !== "ok") return { reply: refusal(lang, list), tools };
-      id = ((list.result as { orders: Order[] }).orders.find((o) => o.status === "new") ?? (list.result as { orders: Order[] }).orders[0])?.order_id ?? null;
+      const orders = (list.result as { orders: Order[] }).orders;
+      const pick = orders.find((o) => o.status === "new") ?? orders[0];
+      if (pick?.status === "cancelled") return { reply: statusLine(pick, lang), tools };
+      id = pick?.order_id ?? null;
     }
     if (!id) return { reply: say(lang, "I don't see any orders on your account.", "ما أشوف طلبات على حسابك."), tools };
     const out = await call("cancel_order", { order_id: id });

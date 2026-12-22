@@ -2,7 +2,7 @@ import { sql } from "@/lib/db";
 import { STORE_NAME } from "@/mock/seed";
 import { fallbackTurn } from "./fallback";
 import { chat, LlmUnavailable, type ChatMessage } from "./llm";
-import type { Caller, PendingCancel } from "./policy";
+import { askedLastTurn, saysNo, saysYes, type Caller, type PendingCancel } from "./policy";
 import { systemPrompt } from "./prompt";
 import { runTool, TOOL_SCHEMAS, type ToolContext, type ToolOutcome } from "./tools";
 
@@ -16,9 +16,15 @@ const toLatinDigits = (s: string) => s.replace(/[٠-٩]/g, (d) => String("٠١٢
 // Every number the agent says (order ids, prices, dates, times) must come from a tool result,
 // the caller's words or the conversation so far. A reply that invents one is thrown away.
 export function ungroundedNumbers(reply: string, sources: string): string[] {
-  const known = toLatinDigits(sources);
-  return (toLatinDigits(reply).match(/\d+(?:[.,]\d+)?/g) ?? []).filter((n) => !known.includes(n) && !known.includes(n.replace(/[.,]\d+$/, "")));
+  const numbers = (s: string) => toLatinDigits(s).replace(/(\d)[,٬](?=\d{3}\b)/g, "$1").match(/\d+(?:[.,٫]\d+)?/g) ?? [];
+  const value = (n: string) => Number(n.replace(/[,٫]/, "."));
+  const known = new Set([0, ...numbers(sources).map(value)]); // 0 is the minutes in "9:00"
+  return numbers(reply).filter((n) => !known.has(value(n)));
 }
+
+// Every way the agent says a cancel has happened (not "hasn't been", "can't be" or "لم يتم").
+const CLAIMS_CANCEL = /(?:\b(?:has|have|is|was|I)|['’](?:s|ve))\s+(?:(?:now|just|been|successfully|already)\s+)*cancell?ed|(?<!ي)تم (?:ال)?[إا]لغا[ءؤ]|(?<!ما )[أا]لغيت|ملغي/i;
+const showsCancelled = (tools: ToolOutcome[]) => tools.some((t) => JSON.stringify(t.result).includes('"status":"cancelled"'));
 
 export type TurnInput = {
   callId: string;
@@ -42,7 +48,9 @@ export function unverifiedOrderNumbers(reply: string, tools: { args: Record<stri
 }
 
 export async function runTurn(input: TurnInput): Promise<TurnResult> {
-  const ctx: ToolContext = { callId: input.callId, turn: input.turn, caller: input.caller, language: input.language, pendingCancel: input.pendingCancel, zid: input.zid, log: input.log };
+  // A question the caller didn't answer in their next reply has expired.
+  const asked = askedLastTurn(input.pendingCancel, input.turn) ? input.pendingCancel : null;
+  const ctx: ToolContext = { callId: input.callId, turn: input.turn, caller: input.caller, language: input.language, utterance: input.utterance, pendingCancel: asked, zid: input.zid, log: input.log };
   const messages: ChatMessage[] = [
     { role: "system", content: systemPrompt(STORE_NAME, input.caller, input.language) },
     ...input.history.slice(-HISTORY_TURNS * 2),
@@ -50,24 +58,38 @@ export async function runTurn(input: TurnInput): Promise<TurnResult> {
   ];
   const tools: ToolOutcome[] = [];
   let model = "";
+  const useRules = async (why: string): Promise<TurnResult> => {
+    const fb = await fallbackTurn(ctx, input.utterance, tools);
+    return { reply: fb.reply, tools: [...tools, ...fb.tools], pendingCancel: ctx.pendingCancel, model: `rules fallback (${why})` };
+  };
   for (let step = 0; step < MAX_STEPS; step++) {
     let res: Awaited<ReturnType<typeof chat>>;
     try {
       res = await chat(messages, TOOL_SCHEMAS);
     } catch (err) {
       if (!(err instanceof LlmUnavailable)) throw err;
-      const fb = await fallbackTurn(ctx, input.utterance, tools);
-      return { reply: fb.reply, tools: [...tools, ...fb.tools], pendingCancel: ctx.pendingCancel, model: "rules fallback (models busy)" };
+      return useRules("models busy");
     }
     model = res.model;
     messages.push(res.message);
     if (!res.message.tool_calls) {
       const reply = (res.message.content ?? "").trim();
-      const sources = [input.utterance, ...input.history.map((h) => h.content), ...tools.map((t) => JSON.stringify(t.result))].join("\n");
-      if (ungroundedNumbers(reply, sources).length || unverifiedOrderNumbers(reply, tools).length) {
-        const fb = await fallbackTurn(ctx, input.utterance, tools);
-        return { reply: fb.reply, tools: [...tools, ...fb.tools], pendingCancel: ctx.pendingCancel, model: `rules fallback (${model} reply not grounded)` };
+      const cancelled = tools.some((t) => t.outcome === "cancelled");
+      // The caller said yes to last turn's question: do the cancel here if the model didn't.
+      if (asked && !cancelled && saysYes(input.utterance, asked.orderId)) return useRules(`${model} skipped the cancel`);
+      if (CLAIMS_CANCEL.test(reply) && !showsCancelled(tools)) {
+        const pending = ctx.pendingCancel;
+        if (pending && !(asked && saysNo(input.utterance))) {
+          if (pending === asked) tools.push(await runTool(ctx, "cancel_order", { order_id: pending.orderId }));
+          const ask = input.language === "ar" ? `لسه ما ألغيت الطلب رقم ${pending.orderId}. تبي ألغيه؟` : `I haven't cancelled order ${pending.orderId} yet. Do you want me to cancel it?`;
+          return { reply: ask, tools, pendingCancel: ctx.pendingCancel, model: `rules fallback (${model} claimed a cancel)` };
+        }
+        // An earlier reply that says so was checked here in its own turn.
+        if (asked || !input.history.some((h) => h.role === "assistant" && CLAIMS_CANCEL.test(h.content))) return useRules(`${model} claimed a cancel`);
       }
+      const sources = [input.utterance, asked?.orderId ?? "", ...input.history.map((h) => h.content), ...tools.map((t) => JSON.stringify(t.result))].join("\n");
+      const unverified = unverifiedOrderNumbers(reply, tools).filter((n) => n !== String(asked?.orderId));
+      if (ungroundedNumbers(reply, sources).length || unverified.length) return useRules(`${model} reply not grounded`);
       return { reply, tools, pendingCancel: ctx.pendingCancel, model };
     }
     for (const call of res.message.tool_calls) {
@@ -82,6 +104,7 @@ export async function runTurn(input: TurnInput): Promise<TurnResult> {
       messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(out.result) });
     }
   }
+  tools.push(await runTool(ctx, "handoff_to_merchant", { reason: "Agent could not finish the request" }));
   const fallback = input.language === "ar" ? "عذرًا، سأطلب من فريق المتجر الاتصال بك." : "Sorry, I'll ask the store team to call you back.";
   return { reply: fallback, tools, pendingCancel: ctx.pendingCancel, model };
 }
