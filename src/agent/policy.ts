@@ -43,9 +43,9 @@ const NO = new Set("no not dont nope keep لا ما مو".split(" "));
 // The whole reply has to be a yes: "No, that's okay" and "ok, is the Royal Oud in stock?" are not.
 export function saysYes(utterance: string, orderId: number): boolean {
   if (/[?؟]/.test(utterance)) return false; // "You sure?" asks, it doesn't agree
-  // "Order 1048" and "that order" only name what was asked about, unless the caller says to confirm or do it.
-  const named = new RegExp(`(?<! (?:confirm|do)(?: the| my| that| this)?) (?:(?:order|(?:ال)?طلب|طلبي) (?:(?:number|رقم) )?${orderId}|(?:that|this) order|هذا الطلب)(?= )`, "g");
-  const said = words(` ${words(utterance).join(" ")} `.replace(named, ` ${orderId}`).replace(/ (?:the|my) cancel(?= )/g, " cancellation").replace(WANTED_CANCELLATION, " الغي").replace(/ thank you(?= )/g, " thanks").replace(/ for me(?= )/g, "").replace(YES_PHRASES, "yes"));
+  // "Order 1048" and "that order" only name what was asked about, unless the caller says to confirm or do it, or that it is fine.
+  const named = new RegExp(`(?<! (?:confirm|do)(?: the| my| that| this)?) (?:(?:order|(?:ال)?طلب|طلبي) (?:(?:number|رقم) )?${orderId}|(?:that|this) order|هذا الطلب)(?= )(?! (?:ok|okay|confirm|confirmed|تمام|طيب|صحيح) )`, "g");
+  const said = words(` ${words(utterance).join(" ")} `.replace(named, ` ${orderId}`).replace(/(?<= cancel (?:the|my|that|this)) cancel(?= )/g, " cancellation").replace(WANTED_CANCELLATION, " الغي").replace(/ thank you(?= )/g, " thanks").replace(/ for me(?= )/g, "").replace(YES_PHRASES, "yes"));
   // "Confirm my order" keeps it: any other mention of an order only counts next to a cancel word.
   if (said.some((w) => ORDER_WORDS.includes(w)) && !said.some((w) => CANCEL_WORDS.includes(w))) return false;
   return said.some((w) => YES.has(w)) && said.every((w) => YES.has(w) || WITH_YES.has(w) || w === String(orderId));
