@@ -19,7 +19,7 @@ Recorded before speech to text moved from Groq Whisper to Deepgram Nova-3; Whisp
 | **Knows the caller** | The number the call comes from is resolved to a Zid customer once (`GET /v1/managers/store/customers?telephone=`). No tool takes a phone number or customer id, so nothing said on the call can switch accounts. |
 | **Answers "where is my order?"** | Reads the caller's orders through Zid's orders API, mocked here (status, items, delivery estimate) and answers in one or two spoken sentences, in the caller's language. |
 | **Stock and price, live from Zid** | Reads the catalogue of a real Zid store through Zid's storefront API (`Store-Id` + `Role: Customer`, no token), matches English or Arabic names, and says the price and whether it's in stock or nearly gone. |
-| **Cancels safely** | The only write. Caller's own order, status still `new`, and a yes in the caller's own words, in the reply right after the question. The status is checked again at the write. |
+| **Cancels safely** | The only write. Caller's own order, status still `new`, and a yes in the caller's own words, in the reply right after the question. The status is checked again just before the write. |
 | **Refuses quietly** | Someone else's order and an order that doesn't exist get the same answer, so the agent can't be used to probe order numbers. Claiming to be the owner changes nothing. |
 | **Hands off** | Anything else becomes a callback request on the merchant dashboard. |
 | **Merchant dashboard** | Every call with its intent and outcome (taken from the tools the agent actually ran), callback requests, and order status changes arriving as Zid-shaped `order.status.update` webhooks, each stored once. |
@@ -66,7 +66,7 @@ The model-chain run used the mock catalogue and predates the order-number check 
 
 Models in the model-chain run: gpt-oss-20b (14 calls), gpt-oss-120b (10) and qwen3.8-27b (7), whichever Groq's free tier had quota for. After that run, a live test caught qwen answering "tell me about order 1042" with an invented order (no tool call, made-up date and price; nothing real leaked, because no tool returned it). qwen is now out of the chain, and a grounding check throws away any reply containing a number that no tool returned and the caller didn't say, answering from the rules fallback instead.
 
-What this does **not** show: performance on a real store or real callers. The calls are typed, so speech recognition isn't in the loop; there is one synthetic store; and I wrote both the fallback and the tests. An earlier run caught a real bug: a smaller model asked "shall I cancel?" twice, because a second check re-armed the confirmation. The policy now tells the model it has already asked.
+What this does **not** show: performance on a real store or real callers. The calls are typed, so speech recognition isn't in the loop; there is one synthetic store; and I wrote both the fallback and the tests. An earlier run caught a real bug: a smaller model asked "shall I cancel?" twice, because a second check re-armed the confirmation. Code now asks that question itself and acts on the yes, so the model can't ask twice or ask something else.
 
 ## Run it
 

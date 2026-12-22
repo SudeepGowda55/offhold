@@ -33,7 +33,7 @@ export default function HowPage() {
                 <li className="on">The caller is resolved once, from caller ID, when the call starts (<span className="mono">GET /customers?telephone=</span>). It is stored on the call row.</li>
                 <li className="on">No tool has a phone number or customer id argument, so the model has nothing to change.</li>
                 <li className="on">Someone else&apos;s order and a missing order return the same refusal: the agent can&apos;t be used to probe order numbers.</li>
-                <li className="on">Cancel needs the caller&apos;s own order, status <b>new</b>, and a yes in the caller&apos;s next reply after the question. The status is checked again at the write.</li>
+                <li className="on">Cancel needs the caller&apos;s own order, status <b>new</b>, and a yes in the caller&apos;s next reply after the question. The status is checked again just before the write.</li>
                 <li className="on">If every model is rate limited, a rules fallback answers the four core requests through the same tools and the same checks.</li>
               </ul>
             </div>
