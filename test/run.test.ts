@@ -103,6 +103,13 @@ describe("cancelling needs the caller's own yes", () => {
     expect(zid.writes).toEqual([{ id: 1048, status: "cancelled" }]);
   });
 
+  it.each(["لو سمحت تلغي الإلغاء", "ابيك تلغي الإلغاء", "ألغي الإلغاء"])("cancelling the cancellation cancels nothing: %s", async (said) => {
+    expect((await turn(2, said, armed, ["تمام، تركته."])).reply).toBe("تمام، تركته.");
+    await turn(2, said, armed); // rules fallback
+    await turn(2, said, armed, [ask({ confirmed: true })]);
+    expect(zid.writes).toEqual([]);
+  });
+
   it("the question names the order the yes will cancel", async () => {
     zid = fakeZid([order(1048, 502, "new"), order(1050, 502, "new")]);
     const r = await turn(2, "No wait, order 1050", armed, [{ tool: "cancel_order", args: { order_id: 1050 } }]);
