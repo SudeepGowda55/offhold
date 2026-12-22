@@ -59,7 +59,7 @@ export async function runTurn(input: TurnInput): Promise<TurnResult> {
   const tools: ToolOutcome[] = [];
   let model = "";
   const useRules = async (why: string): Promise<TurnResult> => {
-    const fb = await fallbackTurn(ctx, input.utterance, tools);
+    const fb = await fallbackTurn(ctx, input.utterance, tools, input.history.at(-1)?.content);
     return { reply: fb.reply, tools: [...tools, ...fb.tools], pendingCancel: ctx.pendingCancel, model: `rules fallback (${why})` };
   };
   // Code asked last turn, so a clear yes cancels that order here; the model has no say in it.

@@ -28,6 +28,8 @@ describe("tools", () => {
     const zid = fakeZid([order(1048, 502, "new"), order(1042, 503, "ready")]);
     const c = ctx(zid, 1);
     expect((await fallbackTurn(c, "Tell me about order 1042", [])).reply).toMatch(/can't find an order/);
+    for (const [said, last] of [["Can someone from the store call me back first?", ""], ["ابي موظف يتصل فيني", ""], ["yes please", "I can ask the store team to call you back."]])
+      expect((await fallbackTurn(c, said, [], last)).tools.map((t) => t.outcome)).toEqual(["handoff"]);
     const ask = await fallbackTurn(c, "Please cancel my order", []);
     expect(ask.reply).toMatch(/Do you want me to cancel it\?/);
     c.turn = 2;

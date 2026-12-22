@@ -29,7 +29,7 @@ Recorded before speech to text moved from Groq Whisper to Deepgram Nova-3; Whisp
 ```
 browser mic ──audio──▶ POST /api/calls/:id/turn
                          ├─ Deepgram Nova-3 (Groq Whisper as backup)       speech → text, English/Arabic
-                         ├─ agent loop: Groq gpt-oss-120b → gpt-oss-20b     tool calling, ≤5 steps
+                         ├─ agent loop: Groq gpt-oss-120b → 20b → Kimi K3.1  tool calling, ≤5 steps
                          │    └─ policy gate (src/agent/policy.ts)         caller · status · yes, in code
                          │         └─ ZidClient ──HTTP──▶ ZID_BASE_URL     the mock below
                          └─ rules fallback if every model is rate limited  same tools, same checks
@@ -42,8 +42,8 @@ mock Zid (/mock/zid/v1/...) ──change-order-status──▶ order.status.upda
 - **Zid client** (`src/zid/client.ts`): typed calls for customers, orders, view order, change order status, products and webhooks, with Zid's `Authorization`, `X-Manager-Token` and `Accept-Language` headers.
 - **Live catalogue** (`src/zid/storefront.ts`): `GET https://api.zid.sa/v1/products/` as a customer for store 3318732, in English and Arabic, cached for 20 s. Zid's `search` parameter doesn't filter in customer mode, so names are matched in code.
 - **Mock of the Merchant API for orders** (`app/mock/zid`, `src/mock`): follows the documented request and response shapes, including the 401 envelope and webhook conditions; the status-move table is simplified. Each visitor gets a private copy of the store (its own manager token), so one person's cancel doesn't spoil the next demo. The mock is behind a partner token, like the real API.
-- **Policy** (`src/agent/policy.ts`): pure functions (`canReadOrders`, `canReadOrder`, `canCancel`) wrapped around every tool in `src/agent/tools.ts`. The model never sees an order that fails them.
-- **Agent** (`src/agent/run.ts`, `llm.ts`): one OpenAI-compatible client with a provider switch (`LLM_PROVIDER=groq|mistral|openai`). On a 429 it waits if Groq says a few seconds will do, otherwise moves down the chain. If everything is busy, `src/agent/fallback.ts` answers the four core requests from templates through the same tools.
+- **Policy** (`src/agent/policy.ts`): pure functions (`canReadOrders`, `canReadOrder`, `canCancel`) wrapped around the order tools in `src/agent/tools.ts`. The model never sees an order that fails them.
+- **Agent** (`src/agent/run.ts`, `llm.ts`): one OpenAI-compatible client with a provider switch (`LLM_PROVIDER=groq|mistral|openai`). On a 429 it waits if Groq says a few seconds will do, otherwise moves down the chain. If everything is busy, `src/agent/fallback.ts` answers the core requests from templates through the same tools.
 - **Webhooks** (`app/api/webhooks/zid`): Zid sends back the Basic-auth credentials set on the subscription, plus `X-Signature` (hex HMAC-SHA256 of the raw body, keyed with the webhook password); both are compared in constant time. Events are stored once and a duplicate still gets a 200, so Zid stops retrying it.
 - **Storage**: PostgreSQL (Neon on Vercel). Rate limits per IP live in Postgres too, so they hold across serverless instances.
 

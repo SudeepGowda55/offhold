@@ -8,6 +8,9 @@ type Order = { order_id: number; status: string; status_name: string; items: str
 type Product = { name: string; price: string; in_stock: boolean; few_left: boolean };
 
 const CANCEL = /cancel|إلغاء|الغاء|ألغي|الغي|ألغ/i;
+// A callback request, or a yes to the callback a refusal just offered.
+const CALLBACK = /\bcall(?:ing)? (?:me|back)\b|\bcallback\b|\b(?:speak|talk) (?:to|with)\b|\b(?:human|manager|real person)\b|(?:يتصل|تتصل|اتصل|يكلمني|اكلم|أكلم|موظف)/i;
+const OFFERED = /I can ask the store team|أقدر أطلب من فريق المتجر/;
 const PRODUCT = /stock|price|cost|how much|do you (have|sell)|available|عندكم|سعر|بكم|متوفر|موجود/i;
 const STOP = /\b(is|are|the|a|an|do|you|have|in|stock|price|of|how|much|what|does|cost|sell|available|any|please|your|there)\b|\?|عندكم|هل|سعر|بكم|متوفر|موجود|كم/gi;
 
@@ -49,7 +52,7 @@ export function confirmQuestion(lang: Lang, held: ToolOutcome): string {
   return say(lang, `Order ${o.order_id} is ${o.items.join(" and ")}, ${o.total}. Do you want me to cancel it?`, `الطلب رقم ${o.order_id}: ${o.items.join(" و ")}، بقيمة ${o.total}. تبي ألغيه؟`);
 }
 
-export async function fallbackTurn(ctx: ToolContext, utterance: string, alreadyRan: ToolOutcome[]): Promise<{ reply: string; tools: ToolOutcome[] }> {
+export async function fallbackTurn(ctx: ToolContext, utterance: string, alreadyRan: ToolOutcome[], lastReply = ""): Promise<{ reply: string; tools: ToolOutcome[] }> {
   const lang = ctx.language;
   const tools: ToolOutcome[] = [];
   const call = async (tool: string, args: Record<string, unknown>) => {
@@ -70,6 +73,11 @@ export async function fallbackTurn(ctx: ToolContext, utterance: string, alreadyR
   if (asked && saysYes(utterance, asked.orderId)) {
     const out = await call("cancel_order", { order_id: asked.orderId, confirmed: true });
     return { reply: out.outcome === "cancelled" ? say(lang, `Done, order ${out.args.order_id} is cancelled.`, `تم، ألغيت الطلب رقم ${out.args.order_id}.`) : refusal(lang, out), tools };
+  }
+
+  if ((CALLBACK.test(utterance) && !CANCEL.test(utterance)) || (OFFERED.test(lastReply) && saysYes(utterance, 0))) {
+    await call("handoff_to_merchant", { reason: utterance });
+    return { reply: say(lang, "I've passed that to the store team. They'll call you back on this number.", "وصلت طلبك لفريق المتجر، وراح يتصلون فيك على هذا الرقم."), tools };
   }
 
   if (CANCEL.test(utterance)) {
