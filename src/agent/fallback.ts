@@ -43,6 +43,12 @@ const refusal = (lang: Lang, out: ToolOutcome) =>
       ? say(lang, "That order is already on its way through the store, so it can't be cancelled on a call. I can ask the store team to call you back.", "هذا الطلب بدأ تجهيزه، فما أقدر ألغيه في المكالمة. أقدر أطلب من فريق المتجر يتصل فيك.")
       : say(lang, "I can't find an order with that number on your account.", "ما لقيت طلب بهذا الرقم على حسابك.");
 
+// The only wording that opens the confirmation window: it names the order cancel_order just held.
+export function confirmQuestion(lang: Lang, held: ToolOutcome): string {
+  const o = (held.result as { order: Order }).order;
+  return say(lang, `Order ${o.order_id} is ${o.items.join(" and ")}, ${o.total}. Do you want me to cancel it?`, `الطلب رقم ${o.order_id}: ${o.items.join(" و ")}، بقيمة ${o.total}. تبي ألغيه؟`);
+}
+
 export async function fallbackTurn(ctx: ToolContext, utterance: string, alreadyRan: ToolOutcome[]): Promise<{ reply: string; tools: ToolOutcome[] }> {
   const lang = ctx.language;
   const tools: ToolOutcome[] = [];
@@ -79,8 +85,7 @@ export async function fallbackTurn(ctx: ToolContext, utterance: string, alreadyR
     if (!id) return { reply: say(lang, "I don't see any orders on your account.", "ما أشوف طلبات على حسابك."), tools };
     const out = await call("cancel_order", { order_id: id });
     if (out.outcome !== "needs_confirmation") return { reply: refusal(lang, out), tools };
-    const o = (out.result as { order: Order }).order;
-    return { reply: say(lang, `Order ${o.order_id} is ${o.items.join(" and ")}, ${o.total}. Do you want me to cancel it?`, `الطلب رقم ${o.order_id}: ${o.items.join(" و ")}، بقيمة ${o.total}. تبي ألغيه؟`), tools };
+    return { reply: confirmQuestion(lang, out), tools };
   }
 
   if (PRODUCT.test(utterance)) {

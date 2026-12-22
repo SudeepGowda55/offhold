@@ -45,10 +45,10 @@ describe("cancelling needs the caller's own yes", () => {
     expect(zid.writes).toEqual([]);
   });
 
-  it("a yes cancels even if the model forgets to", async () => {
-    for (const model of [["Your order has been cancelled."], [ask(), "Shall I cancel it?"], [ask({ confirmed: true }), "Done, order 1048 is cancelled."]]) {
+  it("a yes cancels whatever the model would say", async () => {
+    for (const said of ["Yes, cancel it.", "Yes, I'm sure"]) {
       zid = fakeZid([order(1048, 502, "new")]);
-      const r = await turn(2, "Yes, cancel it.", armed, model);
+      const r = await turn(2, said, armed, ["Would you like a callback?"]);
       expect(r.reply).toMatch(/1048 is cancelled/);
       expect(zid.writes).toHaveLength(1);
     }
@@ -56,12 +56,45 @@ describe("cancelling needs the caller's own yes", () => {
 
   it("a cancel that didn't happen is never announced", async () => {
     for (const claim of ["Your order has been cancelled.", "Done, it's cancelled.", "I've just cancelled that for you.", "تم إلغاء طلبك."]) {
-      const r = await turn(1, "I want to cancel my order.", null, [ask(), claim]);
-      expect(r.reply).toMatch(/haven't cancelled order 1048 yet/);
-      expect(r.pendingCancel).toEqual(armed);
+      const r = await turn(2, "Is it done?", armed, [claim]);
+      expect(r.reply).toMatch(/haven't cancelled it yet.*1048.*Do you want me to cancel it/);
       expect((await turn(1, "I want to cancel my order.", null, [claim])).reply).toMatch(/Do you want me to cancel it/);
     }
     expect(zid.writes).toEqual([]);
+  });
+
+  // Whatever the model says or fails to say after a held cancel, the caller hears the question.
+  it.each([
+    ["Get rid of 1048", "Do you want me to cancel it?"],
+    ["ما أبغى 1048", "تبي ألغيه؟"],
+  ])("a held cancel is always followed by its question: %s", async (said, question) => {
+    for (const model of [[ask(), "Would you like a callback?"], [ask()], [ask(), ask(), ask(), ask(), ask()], [{ tool: "get_my_orders", args: {} }, ask({ confirmed: true }), "ok"]]) {
+      script.length = 0;
+      const r = await turn(1, said, null, model);
+      expect(r.pendingCancel).toEqual(armed);
+      expect(r.reply).toContain("1048");
+      expect(r.reply.endsWith(question)).toBe(true);
+    }
+    expect(zid.writes).toEqual([]);
+  });
+
+  it.each([
+    ["Yes, but get me a person", "Would you like a callback?", "yes"],
+    ["نعم بس أبي أكلم أحد", "تبي أحد يتصل فيك؟", "نعم"],
+  ])("a yes to a callback offer cancels nothing: %s", async (said, offer, yes) => {
+    const r = await turn(2, said, armed, [offer]);
+    expect(r.reply).toBe(offer);
+    await turn(3, yes, r.pendingCancel, ["The store will call you."]);
+    await turn(3, yes, r.pendingCancel); // rules fallback
+    expect(zid.writes).toEqual([]);
+  });
+
+  it("the question names the order the yes will cancel", async () => {
+    zid = fakeZid([order(1048, 502, "new"), order(1050, 502, "new")]);
+    const r = await turn(2, "No wait, order 1050", armed, [{ tool: "cancel_order", args: { order_id: 1050 } }]);
+    expect(r.reply).toMatch(/Order 1050 .*Do you want me to cancel it\?$/);
+    await turn(3, "Yes", r.pendingCancel);
+    expect(zid.writes).toEqual([{ id: 1050, status: "cancelled" }]);
   });
 
   it("the re-asked question can be answered", async () => {

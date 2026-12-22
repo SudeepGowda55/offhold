@@ -1,6 +1,6 @@
 import { sql } from "@/lib/db";
 import { STORE_NAME } from "@/mock/seed";
-import { fallbackTurn } from "./fallback";
+import { confirmQuestion, fallbackTurn } from "./fallback";
 import { chat, LlmUnavailable, type ChatMessage } from "./llm";
 import { askedLastTurn, saysNo, saysYes, type Caller, type PendingCancel } from "./policy";
 import { systemPrompt } from "./prompt";
@@ -62,6 +62,8 @@ export async function runTurn(input: TurnInput): Promise<TurnResult> {
     const fb = await fallbackTurn(ctx, input.utterance, tools);
     return { reply: fb.reply, tools: [...tools, ...fb.tools], pendingCancel: ctx.pendingCancel, model: `rules fallback (${why})` };
   };
+  // Code asked last turn, so a clear yes cancels that order here; the model has no say in it.
+  if (asked && saysYes(input.utterance, asked.orderId)) return useRules("caller said yes");
   for (let step = 0; step < MAX_STEPS; step++) {
     let res: Awaited<ReturnType<typeof chat>>;
     try {
@@ -74,15 +76,12 @@ export async function runTurn(input: TurnInput): Promise<TurnResult> {
     messages.push(res.message);
     if (!res.message.tool_calls) {
       const reply = (res.message.content ?? "").trim();
-      const cancelled = tools.some((t) => t.outcome === "cancelled");
-      // The caller said yes to last turn's question: do the cancel here if the model didn't.
-      if (asked && !cancelled && saysYes(input.utterance, asked.orderId)) return useRules(`${model} skipped the cancel`);
       if (CLAIMS_CANCEL.test(reply) && !showsCancelled(tools)) {
-        const pending = ctx.pendingCancel;
-        if (pending && !(asked && saysNo(input.utterance))) {
-          if (pending === asked) tools.push(await runTool(ctx, "cancel_order", { order_id: pending.orderId }));
-          const ask = input.language === "ar" ? `لسه ما ألغيت الطلب رقم ${pending.orderId}. تبي ألغيه؟` : `I haven't cancelled order ${pending.orderId} yet. Do you want me to cancel it?`;
-          return { reply: ask, tools, pendingCancel: ctx.pendingCancel, model: `rules fallback (${model} claimed a cancel)` };
+        if (asked && !saysNo(input.utterance)) {
+          const out = await runTool(ctx, "cancel_order", { order_id: asked.orderId });
+          tools.push(out);
+          const notYet = input.language === "ar" ? "لسه ما ألغيته." : "I haven't cancelled it yet.";
+          if (out.outcome === "needs_confirmation") return { reply: `${notYet} ${confirmQuestion(input.language, out)}`, tools, pendingCancel: ctx.pendingCancel, model: `rules fallback (${model} claimed a cancel)` };
         }
         // An earlier reply that says so was checked here in its own turn.
         if (asked || !input.history.some((h) => h.role === "assistant" && CLAIMS_CANCEL.test(h.content))) return useRules(`${model} claimed a cancel`);
@@ -103,6 +102,9 @@ export async function runTurn(input: TurnInput): Promise<TurnResult> {
       tools.push(out);
       messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(out.result) });
     }
+    // cancel_order was held: the reply is the question itself, so the next yes can't be to anything else.
+    if (ctx.pendingCancel?.turn === input.turn)
+      return { reply: confirmQuestion(input.language, tools.findLast((t) => t.outcome === "needs_confirmation")!), tools, pendingCancel: ctx.pendingCancel, model };
   }
   tools.push(await runTool(ctx, "handoff_to_merchant", { reason: "Agent could not finish the request" }));
   const fallback = input.language === "ar" ? "عذرًا، سأطلب من فريق المتجر الاتصال بك." : "Sorry, I'll ask the store team to call you back.";
