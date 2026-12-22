@@ -47,7 +47,7 @@ export const TOOL_SCHEMAS = [
     type: "function",
     function: {
       name: "cancel_order",
-      description: "Cancel one of the caller's orders. Only works while the order is still new. First call without confirmed to check; call again with confirmed=true only after the caller says yes.",
+      description: "Cancel one of the caller's orders. Only works while the order is still new. Checks the order; the system then asks the caller to confirm it and cancels on their yes.",
       parameters: { type: "object", properties: { order_id: { type: "integer" }, confirmed: { type: "boolean" } }, required: ["order_id"], additionalProperties: false },
     },
   },

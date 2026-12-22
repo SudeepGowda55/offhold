@@ -89,6 +89,20 @@ describe("cancelling needs the caller's own yes", () => {
     expect(zid.writes).toEqual([]);
   });
 
+  it.each([
+    ["Please cancel my order", "Do you want me to cancel it?", "Yes, but get me a person", "Yes, I'm sure"],
+    ["أبي ألغي طلبي", "تبي ألغيه؟", "نعم بس أبي أكلم أحد", "إيه، متأكد"],
+  ])("rules fallback, start to finish: %s", async (request, question, unclear, yes) => {
+    const r = await turn(1, request, null);
+    expect(r.reply).toContain("1048");
+    expect(r.reply.endsWith(question)).toBe(true);
+    const r2 = await turn(2, unclear, r.pendingCancel);
+    await turn(3, yes, r2.pendingCancel);
+    expect(zid.writes).toEqual([]);
+    await turn(2, yes, r.pendingCancel);
+    expect(zid.writes).toEqual([{ id: 1048, status: "cancelled" }]);
+  });
+
   it("the question names the order the yes will cancel", async () => {
     zid = fakeZid([order(1048, 502, "new"), order(1050, 502, "new")]);
     const r = await turn(2, "No wait, order 1050", armed, [{ tool: "cancel_order", args: { order_id: 1050 } }]);
