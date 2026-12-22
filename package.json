@@ -10,7 +10,7 @@
     "start": "next start -p 4671",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "eval": "tsx eval/run.ts"
+    "eval": "tsx --env-file=.env eval/run.ts"
   },
   "engines": {
     "node": ">=22"
