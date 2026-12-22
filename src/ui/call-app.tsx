@@ -41,8 +41,14 @@ export function CallApp() {
 
   async function dial() {
     setError("");
-    const res = await fetch("/api/calls", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone }) });
-    const d = await res.json();
+    let res: Response;
+    let d;
+    try {
+      res = await fetch("/api/calls", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone }) });
+      d = await res.json();
+    } catch {
+      return setError("Something went wrong. Try again.");
+    }
     if (!res.ok) return setError(d.error);
     setCall({ id: d.id, who: d.customer?.name ?? null });
     setArmed(null);
@@ -62,18 +68,24 @@ export function CallApp() {
     setPhase("thinking");
     setError("");
     const isForm = body instanceof FormData;
-    const res = await fetch(`/api/calls/${call.id}/turn`, { method: "POST", body: isForm ? body : JSON.stringify(body), headers: isForm ? undefined : { "Content-Type": "application/json" } });
-    const d = await res.json();
+    let res: Response;
+    let d;
+    try {
+      res = await fetch(`/api/calls/${call.id}/turn`, { method: "POST", body: isForm ? body : JSON.stringify(body), headers: isForm ? undefined : { "Content-Type": "application/json" } });
+      d = await res.json();
+    } catch {
+      setPhase("idle");
+      return setError("Something went wrong. Try again.");
+    }
     if (!res.ok) { setPhase("idle"); return setError(d.error); }
     const tools: Tool[] = d.tools;
-    const arm = tools.findLast((t) => t.outcome === "needs_confirmation");
-    if (arm) setArmed(Number(arm.args.order_id));
-    if (tools.some((t) => t.tool === "cancel_order" && t.outcome !== "needs_confirmation")) setArmed(null);
+    const last = tools.findLast((t) => t.tool === "cancel_order");
+    setArmed(last?.outcome === "needs_confirmation" ? Number(last.args.order_id) : null);
     setLines((l) => [...l, { role: "caller", text: d.heard }, { role: "agent", text: d.reply, tools, model: d.model }]);
     if (voiceOn) {
       setPhase("speaking");
       const how = await speak(d.reply, d.language);
-      if (how === "browser") setLines((l) => l.map((x, i) => (i === l.length - 1 ? { ...x, voice: "browser voice (Fish unavailable)" } : x)));
+      if (how === "browser") setLines((l) => l.map((x, i) => (i === l.length - 1 ? { ...x, voice: "browser voice (server voice unavailable)" } : x)));
     }
     setPhase("idle");
   }
@@ -91,6 +103,7 @@ export function CallApp() {
       if (!blob) { setPhase("idle"); return setError("I didn't hear anything. Try again, or type below."); }
       const form = new FormData();
       form.append("audio", blob, "speech.webm");
+      form.append("lang", lang);
       await send(form);
     } catch {
       setPhase("idle");
@@ -192,7 +205,7 @@ export function CallApp() {
           <div className="panel-title"><h2>Voice</h2>
             <button className="small-btn ghost" onClick={() => setVoiceOn(!voiceOn)} aria-pressed={voiceOn}>{voiceOn ? "on" : "off"}</button>
           </div>
-          <p style={{ margin: 0 }}>Deepgram hears you, a Groq model picks the tools, Fish Audio speaks (browser voice if Fish is unavailable).</p>
+          <p style={{ margin: 0 }}>Deepgram hears you, a Groq model picks the tools, Fish Audio speaks (Deepgram Aura, then the browser voice, as backup).</p>
           <p className="mono muted" style={{ marginBottom: 0 }}>Products: live from a real Zid store · Orders: Zid-shaped mock</p>
           {lastAgent?.model && <p className="mono muted" style={{ marginBottom: 0 }}>last answer: {lastAgent.model}</p>}
         </div>
