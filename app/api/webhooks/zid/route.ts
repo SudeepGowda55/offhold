@@ -1,7 +1,8 @@
-// Receives Zid's order.status.update webhooks. Zid signs nothing but sends the Basic-auth
-// credentials set on the subscription, so those are checked in constant time. Deliveries can
-// repeat, so each event is stored once per (order, status, updated_at).
-import { timingSafeEqual } from "node:crypto";
+// Receives Zid's order.status.update webhooks. Zid sends the subscription's Basic-auth credentials
+// and X-Signature, the hex HMAC-SHA256 of the raw body keyed with the webhook password; both are
+// checked in constant time. Deliveries can repeat, so each event is stored once per
+// (order, status, updated_at).
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSandbox } from "@/core/sandbox";
 import { sql } from "@/lib/db";
@@ -16,13 +17,19 @@ type OrderPayload = { id?: number; order_status?: { code?: string }; customer?: 
 
 export async function POST(req: NextRequest) {
   const sandbox = await getSandbox(req.nextUrl.searchParams.get("sandbox"));
+  if (!sandbox) return NextResponse.json({ error: "unauthorised" }, { status: 401 });
   const event = "order.status.update";
-  const expected = sandbox ? `Basic ${Buffer.from(`${sandbox.webhook_user}:${sandbox.webhook_pass}`).toString("base64")}` : "";
-  if (!sandbox || !same(req.headers.get("authorization") ?? "", expected)) {
-    await sql("INSERT INTO app_webhook_log (sandbox_id, event, verdict) VALUES ($1, $2, 'rejected: bad credentials')", [sandbox?.id ?? null, event]);
+  const raw = await req.text();
+  const basic = `Basic ${Buffer.from(`${sandbox.webhook_user}:${sandbox.webhook_pass}`).toString("base64")}`;
+  const signature = createHmac("sha256", sandbox.webhook_pass).update(raw).digest("hex");
+  if (!same(req.headers.get("authorization") ?? "", basic) || !same(req.headers.get("x-signature") ?? "", signature)) {
+    await sql("INSERT INTO app_webhook_log (sandbox_id, event, verdict) VALUES ($1, $2, 'rejected: bad credentials')", [sandbox.id, event]);
     return NextResponse.json({ error: "unauthorised" }, { status: 401 });
   }
-  const order = (await req.json().catch(() => null)) as OrderPayload | null;
+  let order: OrderPayload | null = null;
+  try {
+    order = JSON.parse(raw);
+  } catch {}
   if (!order?.id || !order.order_status?.code || !order.customer?.id || !order.updated_at) {
     await sql("INSERT INTO app_webhook_log (sandbox_id, event, verdict) VALUES ($1, $2, 'rejected: malformed')", [sandbox.id, event]);
     return NextResponse.json({ error: "malformed" }, { status: 422 });

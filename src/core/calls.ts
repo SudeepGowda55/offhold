@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { sql } from "@/lib/db";
 import type { PendingCancel } from "@/agent/policy";
 import { STORE_NAME } from "@/mock/seed";
-import { zidFor, type Sandbox } from "./sandbox";
+import { UUID, zidFor, type Sandbox } from "./sandbox";
 
 export type CallRow = {
   id: string; sandbox_id: string; caller_phone: string; customer_id: number | null; customer_name: string | null;
@@ -32,7 +32,7 @@ export async function startCall(sandbox: Sandbox, phone: string) {
 }
 
 export async function getCall(sandbox: Sandbox, id: string): Promise<CallRow | null> {
-  if (!/^[0-9a-f-]{36}$/.test(id)) return null;
+  if (!UUID.test(id)) return null;
   const [row] = await sql<CallRow>("SELECT id, sandbox_id, caller_phone, customer_id, customer_name, language, turns, pending_cancel, history FROM app_calls WHERE id = $1 AND sandbox_id = $2", [id, sandbox.id]);
   return row ?? null;
 }

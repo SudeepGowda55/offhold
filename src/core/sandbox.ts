@@ -7,11 +7,13 @@ import { publicOrigin } from "@/lib/origin";
 import { ZidClient, zidBaseUrl } from "@/zid/client";
 
 export const SANDBOX_COOKIE = "offhold_sandbox";
+export const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 export type Sandbox = { id: string; zid_store_id: number; manager_token: string; webhook_user: string; webhook_pass: string; created_at: Date };
 
 export async function createSandbox(): Promise<Sandbox> {
   await sql("DELETE FROM app_sandboxes WHERE created_at < now() - interval '2 days'");
+  await sql("DELETE FROM app_webhook_log WHERE received_at < now() - interval '2 days'");
   const res = await fetch(`${zidBaseUrl()}/sandbox`, {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.ZID_TOKEN || "mock-partner-token"}` },
@@ -43,7 +45,7 @@ export async function createSandbox(): Promise<Sandbox> {
 }
 
 export async function getSandbox(id: string | undefined | null): Promise<Sandbox | null> {
-  if (!id || !/^[0-9a-f-]{36}$/.test(id)) return null;
+  if (!id || !UUID.test(id)) return null;
   const [row] = await sql<Sandbox>("SELECT id, zid_store_id, manager_token, webhook_user, webhook_pass, created_at FROM app_sandboxes WHERE id = $1", [id]);
   return row ?? null;
 }

@@ -1,5 +1,5 @@
 // The mock Zid back end. Route handlers under app/mock/zid call these; Off Hold itself never does.
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { sql, tx } from "@/lib/db";
 import { CUSTOMERS, ORDERS, PAYMENT_NAMES, PRODUCTS, STORE_NAME } from "./seed";
 
@@ -223,10 +223,12 @@ export async function createWebhook(storeId: number, body: { event: string; targ
 type WebhookRow = { id: string; event: string; target_url: string; conditions: Record<string, string>; username: string | null; password: string | null };
 
 async function post(w: WebhookRow, body: unknown): Promise<number> {
-  const headers: Record<string, string> = { "content-type": "application/json" };
+  const raw = JSON.stringify(body);
+  const headers: Record<string, string> = { "content-type": "application/json", "webhook-event": w.event };
+  if (w.password) headers["x-signature"] = createHmac("sha256", w.password).update(raw).digest("hex");
   if (w.username) headers.authorization = `Basic ${Buffer.from(`${w.username}:${w.password ?? ""}`).toString("base64")}`;
   try {
-    const res = await fetch(w.target_url, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
+    const res = await fetch(w.target_url, { method: "POST", headers, body: raw, signal: AbortSignal.timeout(8000) });
     return res.status;
   } catch {
     return 0;

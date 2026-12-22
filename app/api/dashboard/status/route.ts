@@ -6,7 +6,7 @@ import { fail, withSandbox } from "@/core/http";
 import { zidFor } from "@/core/sandbox";
 import { ZidError } from "@/zid/client";
 
-const Body = z.object({ order_id: z.number().int(), status: z.enum(["new", "preparing", "ready", "indelivery", "delivered", "cancelled"]) });
+const Body = z.object({ order_id: z.number().int().max(2_147_483_647), status: z.enum(["new", "preparing", "ready", "indelivery", "delivered", "cancelled"]) });
 
 export const POST = (req: NextRequest) =>
   withSandbox(req, async (sandbox) => {
