@@ -11,7 +11,7 @@ function pool(): Pool {
     globalForPool.offholdPool = new Pool({
       connectionString: url,
       max: 3,
-      ssl: /localhost|127\.0\.0\.1|\/tmp/.test(url) ? undefined : { rejectUnauthorized: false },
+      ssl: /localhost|127\.0\.0\.1|\/tmp/.test(url) ? undefined : true,
     });
   }
   return globalForPool.offholdPool;
