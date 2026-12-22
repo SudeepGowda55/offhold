@@ -47,8 +47,11 @@ describe("policy", () => {
   });
 
   it("only a whole reply that agrees is a yes", () => {
-    for (const yes of ["Yes, cancel it.", "Yes please", "ok go ahead", "Sure, cancel order 1048", "Cancel my order, please", "إيه، ألغيه", "ايه الغيه.", "نعم من فضلك", "أيوه، ألغي الطلب رقم ١٠٤٨"]) expect(saysYes(yes, 1048), yes).toBe(true);
-    for (const no of ["No, that's okay, keep it", "No, I'm not sure", "Are you sure it's on the way?", "ok, is the Royal Oud in stock?", "لا، تمام خلاص", "Cancel order 1050 instead", "Okay where is my other order", "طيب وين طلبي", "thank you", ""]) expect(saysYes(no, 1048), no).toBe(false);
+    for (const yes of ["Yes, cancel it.", "Yes please", "ok go ahead", "Sure, cancel order 1048", "Cancel my order, please", "إيه، ألغيه", "ايه الغيه.", "نعم من فضلك", "أيوه، ألغي الطلب رقم ١٠٤٨",
+      "Yes, I'm sure", "I’m sure.", "Yes, I am absolutely sure", "yes cancel it", "Yes, that's right", "Yes, I do", "Yes, I want to cancel it", "Yeah, I'd like you to cancel that for me", "Of course", "Yes, thank you", "نعم، متأكد", "إيه أنا متأكدة", "أكيد، ألغيه الحين", "نعم أريد إلغاء الطلب", "ايه ابيك تلغيه", "طبعًا"]) expect(saysYes(yes, 1048), yes).toBe(true);
+    for (const no of ["No, that's okay, keep it", "No, I'm not sure", "Are you sure it's on the way?", "ok, is the Royal Oud in stock?", "لا، تمام خلاص", "Cancel order 1050 instead", "Okay where is my other order", "طيب وين طلبي", "thank you", "",
+      "Yes, but call me first", "Yes, a callback please", "Yes, I'm not sure", "Of course not", "Absolutely not", "You sure?", "Cancel it?", "Ok, I want the order", "Yes, I'd like to order now", "Yes, that's my order", "Yes, cancel order 1050", "Yes, and is the Royal Oud in stock", "yes don't cancel it",
+      "نعم بس اتصلوا فيني أول", "إيه، أبي أحد يتصل فيني", "ايه ابي الطلب", "ايه هذا طلبي", "مو متأكد", "غير متأكد", "نعم لا تلغيه", "متأكد؟"]) expect(saysYes(no, 1048), no).toBe(false);
   });
 
   it("a no is a whole word", () => {

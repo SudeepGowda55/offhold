@@ -30,13 +30,16 @@ export function canReadOrder(caller: Caller, order: ZidOrder | null): Decision {
 const words = (s: string) =>
   s.toLowerCase().replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[أإآ]/g, "ا").replace(/[\p{M}'’]/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ");
 
-const YES = new Set("yes yeah yep yup sure ok okay do ahead confirm confirmed cancel نعم ايوه ايوة ايوا ايه اي اكيد تمام طيب الغيه الغي الغها".split(" "));
-const WITH_YES = new Set("please go and it that the my order number now thanks thank you الطلب طلبي رقم لو سمحت من فضلك شكرا".split(" "));
+const YES = new Set("yes yeah yep yup sure ok okay do ahead confirm confirmed cancel absolutely definitely certainly correct نعم ايوه ايوة ايوا ايه اي اكيد تمام طيب الغيه الغي الغها متاكد متاكدة بالتاكيد طبعا اجل موافق موافقة صحيح".split(" "));
+const WITH_YES = new Set("please go and it that this the my order number now just thanks الطلب طلبي رقم الحين الان انا لو سمحت من فضلك شكرا".split(" "));
+// Phrases whose words don't agree on their own: "I want the order" is not "I want to cancel".
+const YES_PHRASES = /(?<= )(?:i(?:m| am) (?:absolutely |very )?(?:sure|certain)|that(?:s| is) (?:right|correct)|of course|i do(?= $)|i confirm|(?:i (?:do )?want|(?:id|i would) like) (?:you )?to(?= (?:cancel|confirm|do|$))|(?:ابي|ابغي|ابغى|اريد) (?:الغاء|الالغاء|الغيه|الغي|الغها)|(?:ابيك|ابغاك|اريدك) (?:تلغي|تلغيه|تلغيها))(?= )/g;
 const NO = new Set("no not dont nope keep لا ما مو".split(" "));
 
 // The whole reply has to be a yes: "No, that's okay" and "ok, is the Royal Oud in stock?" are not.
 export function saysYes(utterance: string, orderId: number): boolean {
-  const said = words(utterance);
+  if (/[?؟]/.test(utterance)) return false; // "You sure?" asks, it doesn't agree
+  const said = words(` ${words(utterance).join(" ")} `.replace(/ thank you(?= )/g, " thanks").replace(/ for me(?= )/g, "").replace(YES_PHRASES, "yes"));
   return said.some((w) => YES.has(w)) && said.every((w) => YES.has(w) || WITH_YES.has(w) || w === String(orderId));
 }
 
